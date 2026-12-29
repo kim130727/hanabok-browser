@@ -1,0 +1,11 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "default",
+  "description": "Strict capability scoped ONLY to the main Hanabok Browser chrome webview. External tab-* child webviews receive zero Tauri IPC permissions.",
+  "windows": ["main"],
+  "webviews": ["main"],
+  "permissions": [
+    "core:default",
+    "opener:default"
+  ]
+}

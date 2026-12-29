@@ -1,0 +1,1 @@
+{"default":{"identifier":"default","description":"Strict capability scoped ONLY to the main Hanabok Browser chrome webview. External tab-* child webviews receive zero Tauri IPC permissions.","local":true,"windows":["main"],"webviews":["main"],"permissions":["core:default","opener:default"]}}
