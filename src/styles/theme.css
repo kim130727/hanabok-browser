@@ -2,78 +2,96 @@
   --font-sans: "Pretendard", "Malgun Gothic", "Noto Sans KR", "Apple SD Gothic Neo", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --font-mono: "JetBrains Mono", "Cascadia Code", Consolas, monospace;
 
-  /* Hanabok DNA Network Light Brand Palette (default, matching design.png) */
-  --brand-navy: #1b3b6f;
-  --brand-navy-dark: #142c54;
-  --brand-blue: #2582e5;
-  --brand-blue-hover: #1a6fc9;
-  --brand-sky: #28a1e3;
-  --brand-sky-hover: #1d8cc9;
-  --brand-gold: #eab308;
-  --brand-teal: #2a9d8f;
+  /* hana_browser.jpg Luminous Glass Palette: Cobalt · Aqua · Gold · Mint */
+  --brand-cobalt-deep: #133a7c;
+  --brand-cobalt: #1d5cb8;
+  --brand-blue: #2185e8;
+  --brand-aqua: #18b4c4;
+  --brand-sky: #28a8e8;
+  --brand-gold: #f5b82e;
+  --brand-mint: #4fb886;
+
+  --grad-brand: linear-gradient(105deg, #133a7c 0%, #1d5cb8 52%, #169eb8 100%);
+  --grad-cta: linear-gradient(135deg, #1d64c8 0%, #18b4c4 100%);
+  --grad-cta-hover: linear-gradient(135deg, #1752a8 0%, #1398a6 100%);
+  --grad-sidebar: linear-gradient(180deg, #ffffff 0%, #f3fafe 100%);
+  --grad-hero: radial-gradient(circle at 92% 18%, rgba(24, 180, 196, 0.16), transparent 46%),
+    radial-gradient(circle at 10% 90%, rgba(245, 184, 46, 0.12), transparent 42%),
+    linear-gradient(135deg, #ffffff 0%, #eef8fd 60%, #f2fbf7 100%);
 
   --bg-chrome: #ffffff;
   --bg-chrome-elevated: #ffffff;
-  --bg-surface: #f8fafc;
+  --bg-surface: #f4f9fd;
   --bg-card: #ffffff;
-  --bg-input: #f3f5f8;
-  --bg-hover: rgba(27, 59, 111, 0.06);
-  --bg-active: rgba(37, 130, 229, 0.11);
+  --bg-input: #eef5fb;
+  --bg-hover: rgba(29, 92, 184, 0.07);
+  --bg-active: rgba(29, 92, 184, 0.11);
 
-  --border-subtle: #e5e7eb;
-  --border-strong: #cbd5e1;
+  --border-subtle: #dce9f5;
+  --border-strong: #bdd5eb;
 
-  --text-primary: #1f2937;
-  --text-secondary: #5a6577;
-  --text-muted: #8c96a4;
+  --text-primary: #14243d;
+  --text-secondary: #4e637d;
+  --text-muted: #7f94ad;
 
-  --accent: #2582e5;
-  --accent-hover: #1a6fc9;
-  --teal: #1e8e82;
-  --amber: #d97706;
+  --accent: #1d64c8;
+  --accent-hover: #1752a8;
+  --teal: #149e99;
+  --amber: #d98a0b;
   --danger: #dc2626;
   --success: #16a34a;
 
-  --shadow-card: 0 1px 3px rgba(15, 23, 42, 0.05);
-  --shadow-card-hover: 0 8px 20px rgba(27, 59, 111, 0.09);
+  --shadow-card: 0 2px 10px rgba(19, 58, 124, 0.05);
+  --shadow-card-hover: 0 12px 26px rgba(19, 58, 124, 0.11);
+  --shadow-glow: 0 0 0 3px rgba(33, 133, 232, 0.16);
 
-  --radius-sm: 6px;
-  --radius-md: 10px;
-  --radius-lg: 12px;
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
 }
 
 [data-theme="dark"] {
-  --brand-navy: #102447;
-  --brand-navy-dark: #0b1933;
-  --brand-blue: #3b82f6;
-  --brand-blue-hover: #2563eb;
+  --brand-cobalt-deep: #091b3a;
+  --brand-cobalt: #164085;
+  --brand-blue: #3894f5;
+  --brand-aqua: #22d3ee;
   --brand-sky: #38bdf8;
-  --brand-sky-hover: #0ea5e9;
+  --brand-gold: #fbbf24;
+  --brand-mint: #52d198;
 
-  --bg-chrome: #0f172a;
-  --bg-chrome-elevated: #1e293b;
-  --bg-surface: #0b1120;
-  --bg-card: #151f32;
-  --bg-input: #0f172a;
-  --bg-hover: rgba(148, 163, 184, 0.14);
-  --bg-active: rgba(59, 130, 246, 0.22);
+  --grad-brand: linear-gradient(105deg, #09162e 0%, #102d61 55%, #0f566e 100%);
+  --grad-cta: linear-gradient(135deg, #2563eb 0%, #0891b2 100%);
+  --grad-cta-hover: linear-gradient(135deg, #1d4ed8 0%, #0e7490 100%);
+  --grad-sidebar: linear-gradient(180deg, #0d182d 0%, #0a1426 100%);
+  --grad-hero: radial-gradient(circle at 90% 20%, rgba(34, 211, 238, 0.15), transparent 45%),
+    radial-gradient(circle at 12% 88%, rgba(251, 191, 36, 0.1), transparent 42%),
+    linear-gradient(135deg, #11213d 0%, #0e1d36 60%, #0d232c 100%);
 
-  --border-subtle: rgba(148, 163, 184, 0.18);
-  --border-strong: rgba(148, 163, 184, 0.34);
+  --bg-chrome: #0d182d;
+  --bg-chrome-elevated: #12213b;
+  --bg-surface: #081224;
+  --bg-card: #111f38;
+  --bg-input: #0a1529;
+  --bg-hover: rgba(148, 196, 240, 0.12);
+  --bg-active: rgba(56, 148, 245, 0.2);
 
-  --text-primary: #f1f5f9;
-  --text-secondary: #94a3b8;
-  --text-muted: #64748b;
+  --border-subtle: rgba(148, 196, 240, 0.16);
+  --border-strong: rgba(148, 196, 240, 0.32);
 
-  --accent: #3b82f6;
-  --accent-hover: #2563eb;
-  --teal: #14b8a6;
-  --amber: #f59e0b;
-  --danger: #ef4444;
-  --success: #22c55e;
+  --text-primary: #eef6ff;
+  --text-secondary: #9fb5ce;
+  --text-muted: #6c84a1;
 
-  --shadow-card: 0 1px 3px rgba(0, 0, 0, 0.25);
-  --shadow-card-hover: 0 8px 20px rgba(0, 0, 0, 0.35);
+  --accent: #3894f5;
+  --accent-hover: #2577d6;
+  --teal: #2dd4bf;
+  --amber: #fbbf24;
+  --danger: #f87171;
+  --success: #4ade80;
+
+  --shadow-card: 0 2px 12px rgba(0, 0, 0, 0.3);
+  --shadow-card-hover: 0 12px 28px rgba(0, 0, 0, 0.45);
+  --shadow-glow: 0 0 0 3px rgba(56, 189, 248, 0.22);
 }
 
 * {
@@ -117,21 +135,21 @@ select:focus-visible {
   background: var(--bg-chrome);
 }
 
-/* Top Navy Brand & Tab Bar (inspired by design.png top navy utility bar) */
+/* Top Luminous Cobalt-to-Aqua Tab Bar */
 .tab-bar {
   display: flex;
   align-items: flex-end;
-  height: 40px;
+  height: 42px;
   padding: 6px 12px 0 12px;
   gap: 8px;
-  background: var(--brand-navy);
+  background: var(--grad-brand);
   user-select: none;
 }
 
 .tab-list {
   display: flex;
   align-items: flex-end;
-  gap: 4px;
+  gap: 5px;
   flex: 1;
   overflow-x: auto;
   scrollbar-width: none;
@@ -145,27 +163,29 @@ select:focus-visible {
   display: flex;
   align-items: center;
   gap: 7px;
-  height: 34px;
-  min-width: 130px;
-  max-width: 220px;
+  height: 35px;
+  min-width: 132px;
+  max-width: 224px;
   padding: 0 12px;
-  border-radius: 8px 8px 0 0;
+  border-radius: 10px 10px 0 0;
   font-size: 12.5px;
   font-weight: 500;
-  color: rgba(255, 255, 255, 0.82);
-  background: rgba(255, 255, 255, 0.08);
-  transition: background 0.12s, color 0.12s;
+  color: rgba(255, 255, 255, 0.86);
+  background: rgba(255, 255, 255, 0.12);
+  backdrop-filter: blur(8px);
+  transition: background 0.14s, color 0.14s;
 }
 
 .tab-item:hover {
-  background: rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.22);
   color: #ffffff;
 }
 
 .tab-item.active {
   background: var(--bg-chrome-elevated);
   color: var(--text-primary);
-  font-weight: 600;
+  font-weight: 700;
+  box-shadow: inset 0 2px 0 var(--brand-aqua);
 }
 
 .tab-title {
@@ -179,7 +199,7 @@ select:focus-visible {
 .tab-close {
   width: 18px;
   height: 18px;
-  border-radius: 4px;
+  border-radius: 5px;
   display: grid;
   place-items: center;
   color: inherit;
@@ -194,16 +214,17 @@ select:focus-visible {
 .tab-new-btn {
   width: 28px;
   height: 28px;
-  margin-bottom: 3px;
-  border-radius: 6px;
+  margin-bottom: 4px;
+  border-radius: 8px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  color: rgba(255, 255, 255, 0.85);
+  color: rgba(255, 255, 255, 0.9);
+  background: rgba(255, 255, 255, 0.1);
 }
 
 .tab-new-btn:hover {
-  background: rgba(255, 255, 255, 0.18);
+  background: rgba(255, 255, 255, 0.24);
   color: #ffffff;
 }
 
@@ -212,14 +233,15 @@ select:focus-visible {
   align-items: center;
   gap: 8px;
   font-size: 11.5px;
-  color: rgba(255, 255, 255, 0.78);
-  padding-bottom: 9px;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.85);
+  padding-bottom: 10px;
   white-space: nowrap;
 }
 
 .icon-btn {
-  width: 30px;
-  height: 30px;
+  width: 31px;
+  height: 31px;
   border-radius: var(--radius-sm);
   display: inline-flex;
   align-items: center;
@@ -238,11 +260,11 @@ select:focus-visible {
   color: var(--accent);
 }
 
-/* White Navigation & Address Bar */
+/* Frosted White Navigation & Address Bar */
 .address-bar {
   display: flex;
   align-items: center;
-  height: 50px;
+  height: 52px;
   padding: 0 12px;
   gap: 8px;
   background: var(--bg-chrome-elevated);
@@ -259,18 +281,19 @@ select:focus-visible {
   flex: 1;
   display: flex;
   align-items: center;
-  height: 34px;
+  height: 36px;
   background: var(--bg-input);
   border: 1px solid var(--border-subtle);
   border-radius: 999px;
   padding: 0 10px;
   gap: 8px;
-  transition: border-color 0.12s, background 0.12s;
+  transition: border-color 0.14s, background 0.14s, box-shadow 0.14s;
 }
 
 .omnibox-form:focus-within {
   border-color: var(--brand-blue);
   background: var(--bg-card);
+  box-shadow: var(--shadow-glow);
 }
 
 .trust-pill {
@@ -278,34 +301,34 @@ select:focus-visible {
   align-items: center;
   gap: 4px;
   font-size: 11px;
-  font-weight: 600;
-  padding: 2px 9px;
+  font-weight: 700;
+  padding: 3px 9px;
   border-radius: 999px;
   white-space: nowrap;
 }
 
 .trust-pill.internal {
-  background: rgba(27, 59, 111, 0.1);
-  color: var(--brand-navy);
+  background: linear-gradient(135deg, rgba(29, 92, 184, 0.12), rgba(24, 180, 196, 0.16));
+  color: var(--brand-cobalt);
 }
 
 [data-theme="dark"] .trust-pill.internal {
-  background: rgba(56, 189, 248, 0.16);
-  color: var(--brand-sky);
+  background: linear-gradient(135deg, rgba(56, 148, 245, 0.2), rgba(34, 211, 238, 0.2));
+  color: var(--brand-aqua);
 }
 
 .trust-pill.trusted {
-  background: rgba(37, 130, 229, 0.12);
+  background: rgba(33, 133, 232, 0.14);
   color: var(--brand-blue);
 }
 
 .trust-pill.external {
-  background: rgba(217, 119, 6, 0.12);
+  background: rgba(245, 184, 46, 0.18);
   color: var(--amber);
 }
 
 .trust-pill.blocked {
-  background: rgba(220, 38, 38, 0.14);
+  background: rgba(220, 38, 38, 0.15);
   color: var(--danger);
 }
 
@@ -320,7 +343,7 @@ select:focus-visible {
 }
 
 .church-select {
-  height: 32px;
+  height: 33px;
   padding: 0 10px;
   border-radius: var(--radius-sm);
   border: 1px solid var(--border-subtle);
@@ -335,22 +358,23 @@ select:focus-visible {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  height: 32px;
+  height: 33px;
   padding: 0 10px;
-  border-radius: var(--radius-sm);
+  border-radius: 999px;
   background: var(--bg-input);
   border: 1px solid var(--border-subtle);
   font-size: 12px;
+  font-weight: 500;
   color: var(--text-primary);
 }
 
 .role-tag {
   font-size: 10.5px;
-  padding: 2px 7px;
+  padding: 2px 8px;
   border-radius: 999px;
-  background: var(--brand-blue);
+  background: var(--grad-cta);
   color: #ffffff;
-  font-weight: 600;
+  font-weight: 700;
 }
 
 /* Main Workspace Body */
@@ -361,28 +385,28 @@ select:focus-visible {
   overflow: hidden;
 }
 
-/* Clean White Left Sidebar */
+/* Ice-Tinted Glass Left Sidebar */
 .sidebar {
-  width: 210px;
-  background: var(--bg-chrome);
+  width: 212px;
+  background: var(--grad-sidebar);
   border-right: 1px solid var(--border-subtle);
   display: flex;
   flex-direction: column;
   padding: 12px 10px;
-  gap: 3px;
+  gap: 4px;
   transition: width 0.15s ease;
   user-select: none;
 }
 
 .sidebar.collapsed {
-  width: 58px;
-  padding: 12px 6px;
+  width: 60px;
+  padding: 12px 7px;
 }
 
 .sidebar-section-label {
   font-size: 11px;
   font-weight: 700;
-  letter-spacing: 0.02em;
+  letter-spacing: 0.03em;
   color: var(--text-muted);
   padding: 10px 10px 4px;
 }
@@ -397,11 +421,11 @@ select:focus-visible {
   gap: 10px;
   height: 38px;
   padding: 0 12px;
-  border-radius: var(--radius-sm);
+  border-radius: 10px;
   font-size: 13.5px;
   font-weight: 500;
   color: var(--text-secondary);
-  transition: background 0.12s, color 0.12s;
+  transition: background 0.14s, color 0.14s, box-shadow 0.14s;
   width: 100%;
   text-align: left;
 }
@@ -412,9 +436,10 @@ select:focus-visible {
 }
 
 .sidebar-item.active {
-  background: var(--bg-active);
-  color: var(--brand-blue);
+  background: var(--grad-cta);
+  color: #ffffff;
   font-weight: 700;
+  box-shadow: 0 4px 12px rgba(29, 100, 200, 0.25);
 }
 
 .sidebar.collapsed .sidebar-item {
@@ -442,41 +467,45 @@ select:focus-visible {
 .internal-page {
   max-width: 1140px;
   margin: 0 auto;
-  padding: 28px 32px 52px;
+  padding: 26px 32px 54px;
   display: flex;
   flex-direction: column;
   gap: 24px;
 }
 
-/* Hanabok Editorial Header (matching design.png white brand header) */
+/* Luminous Glass Hero Banner echoing hana_browser.jpg */
 .hero-banner {
-  background: var(--bg-card);
+  position: relative;
+  overflow: hidden;
+  background: var(--grad-hero);
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-lg);
-  padding: 22px 26px;
+  padding: 24px 28px;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 18px;
+  gap: 20px;
   box-shadow: var(--shadow-card);
 }
 
 .hero-brand-wrap {
   display: flex;
   align-items: center;
-  gap: 16px;
+  gap: 18px;
 }
 
 .hero-logo {
-  width: 56px;
-  height: 44px;
+  width: 68px;
+  height: 68px;
   object-fit: contain;
   flex-shrink: 0;
+  border-radius: 16px;
+  filter: drop-shadow(0 6px 14px rgba(19, 58, 124, 0.16));
 }
 
 .hero-title {
-  font-size: 21px;
+  font-size: 22px;
   font-weight: 800;
   letter-spacing: -0.025em;
   color: var(--text-primary);
@@ -485,7 +514,7 @@ select:focus-visible {
 .hero-subtitle {
   font-size: 13px;
   color: var(--text-secondary);
-  margin-top: 4px;
+  margin-top: 5px;
 }
 
 .kpi-grid {
@@ -503,24 +532,35 @@ select:focus-visible {
 }
 
 .kpi-card {
-  border-top: 3px solid var(--brand-navy);
+  position: relative;
+  overflow: hidden;
 }
 
-.kpi-card.sky {
-  border-top-color: var(--brand-sky);
+.kpi-card::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 4px;
+  background: linear-gradient(90deg, #1d5cb8, #2185e8);
 }
 
-.kpi-card.gold {
-  border-top-color: var(--brand-gold);
+.kpi-card.gold::before {
+  background: linear-gradient(90deg, #f5b82e, #f59e0b);
 }
 
-.kpi-card.teal {
-  border-top-color: var(--brand-teal);
+.kpi-card.teal::before {
+  background: linear-gradient(90deg, #18b4c4, #4fb886);
+}
+
+.kpi-card.sky::before {
+  background: linear-gradient(90deg, #28a8e8, #18b4c4);
 }
 
 .card-title {
-  font-size: 15px;
-  font-weight: 700;
+  font-size: 15.5px;
+  font-weight: 800;
   margin-bottom: 12px;
   display: flex;
   align-items: center;
@@ -530,7 +570,7 @@ select:focus-visible {
 }
 
 .kpi-value {
-  font-size: 24px;
+  font-size: 25px;
   font-weight: 800;
   margin-top: 6px;
   color: var(--text-primary);
@@ -539,10 +579,10 @@ select:focus-visible {
 .kpi-label {
   font-size: 12.5px;
   color: var(--text-secondary);
-  font-weight: 500;
+  font-weight: 600;
 }
 
-/* 3-Column Hanabok Editorial Course/App Cards (directly modeled after design.png) */
+/* 3-Column Luminous Glass App Cards */
 .app-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
@@ -552,23 +592,23 @@ select:focus-visible {
 .hanabok-card {
   background: var(--bg-card);
   border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-lg);
   overflow: hidden;
   display: flex;
   flex-direction: column;
   box-shadow: var(--shadow-card);
-  transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
+  transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
 }
 
 .hanabok-card:hover {
-  transform: translateY(-3px);
+  transform: translateY(-4px);
   box-shadow: var(--shadow-card-hover);
-  border-color: var(--border-strong);
+  border-color: var(--brand-sky);
 }
 
 .hanabok-card-thumb {
   height: 112px;
-  padding: 16px 20px;
+  padding: 18px 20px;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -576,34 +616,46 @@ select:focus-visible {
   overflow: hidden;
 }
 
+.hanabok-card-thumb::after {
+  content: "";
+  position: absolute;
+  width: 140px;
+  height: 140px;
+  border-radius: 50%;
+  right: -32px;
+  top: -36px;
+  border: 14px solid rgba(255, 255, 255, 0.45);
+  pointer-events: none;
+}
+
 .hanabok-card-thumb.office {
-  background: linear-gradient(135deg, #eef6fc 0%, #dbeefa 100%);
-  color: #1b3b6f;
+  background: linear-gradient(135deg, #e7f3ff 0%, #cce8fb 100%);
+  color: #133a7c;
 }
 
 .hanabok-card-thumb.erp {
-  background: linear-gradient(135deg, #fef9e7 0%, #fde68a 100%);
-  color: #78350f;
+  background: linear-gradient(135deg, #fff8e1 0%, #fde49b 100%);
+  color: #854d0e;
 }
 
 .hanabok-card-thumb.members {
-  background: linear-gradient(135deg, #ecfdf5 0%, #d1fae5 100%);
-  color: #065f46;
+  background: linear-gradient(135deg, #e6faf2 0%, #bfeeda 100%);
+  color: #0f5d42;
 }
 
 .hanabok-card-thumb.approval {
-  background: linear-gradient(135deg, #fff1f2 0%, #fecdd3 100%);
-  color: #9f1239;
+  background: linear-gradient(135deg, #e6f9fc 0%, #b5eef6 100%);
+  color: #0e5a6d;
 }
 
 .hanabok-card-thumb.drive {
-  background: linear-gradient(135deg, #f0f9ff 0%, #bae6fd 100%);
-  color: #075985;
+  background: linear-gradient(135deg, #ecf4ff 0%, #c7dfff 100%);
+  color: #1d4e89;
 }
 
 .hanabok-card-thumb.calendar {
-  background: linear-gradient(135deg, #f5f3ff 0%, #ddd6fe 100%);
-  color: #5b21b6;
+  background: linear-gradient(135deg, #f0fdfa 0%, #c6f6ee 100%);
+  color: #115e59;
 }
 
 [data-theme="dark"] .hanabok-card-thumb {
@@ -611,14 +663,15 @@ select:focus-visible {
 }
 
 .hanabok-card-thumb-title {
-  font-size: 20px;
+  font-size: 21px;
   font-weight: 800;
   letter-spacing: -0.03em;
 }
 
 .hanabok-card-thumb-sub {
-  font-size: 11.5px;
-  font-weight: 600;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
   opacity: 0.78;
   margin-top: 3px;
 }
@@ -654,9 +707,9 @@ select:focus-visible {
 
 .btn-pill-sky {
   width: 100%;
-  height: 38px;
+  height: 39px;
   border-radius: 999px;
-  background: var(--brand-sky);
+  background: var(--grad-cta);
   color: #ffffff;
   font-size: 13.5px;
   font-weight: 700;
@@ -664,32 +717,38 @@ select:focus-visible {
   align-items: center;
   justify-content: center;
   gap: 6px;
-  transition: background 0.14s ease;
+  box-shadow: 0 4px 12px rgba(24, 150, 196, 0.24);
+  transition: transform 0.14s ease, box-shadow 0.14s ease, filter 0.14s ease;
 }
 
 .btn-pill-sky:hover {
-  background: var(--brand-sky-hover);
+  filter: brightness(1.05);
+  box-shadow: 0 6px 16px rgba(24, 150, 196, 0.34);
 }
 
 .badge {
   display: inline-flex;
   align-items: center;
   font-size: 11px;
-  font-weight: 600;
-  padding: 3px 8px;
+  font-weight: 700;
+  padding: 3px 9px;
   border-radius: 999px;
-  background: var(--bg-input);
+  background: rgba(255, 255, 255, 0.72);
   color: var(--text-secondary);
 }
 
+[data-theme="dark"] .badge {
+  background: rgba(15, 23, 42, 0.65);
+}
+
 .badge.active {
-  background: rgba(22, 163, 74, 0.12);
+  background: rgba(22, 163, 74, 0.14);
   color: var(--success);
 }
 
 .badge.beta {
-  background: rgba(37, 130, 229, 0.12);
-  color: var(--brand-blue);
+  background: rgba(29, 100, 200, 0.14);
+  color: var(--accent);
 }
 
 .btn {
@@ -713,14 +772,15 @@ select:focus-visible {
 }
 
 .btn-primary {
-  background: var(--brand-blue);
-  border-color: var(--brand-blue);
+  background: var(--grad-cta);
+  border-color: transparent;
   color: #ffffff;
+  box-shadow: 0 3px 10px rgba(29, 100, 200, 0.22);
 }
 
 .btn-primary:hover {
-  background: var(--brand-blue-hover);
-  border-color: var(--brand-blue-hover);
+  background: var(--grad-cta-hover);
+  border-color: transparent;
 }
 
 .btn-danger {
@@ -748,8 +808,8 @@ select:focus-visible {
 
 /* Right Panel */
 .right-panel {
-  width: 310px;
-  background: var(--bg-chrome);
+  width: 312px;
+  background: var(--grad-sidebar);
   border-left: 1px solid var(--border-subtle);
   display: flex;
   flex-direction: column;
@@ -758,13 +818,13 @@ select:focus-visible {
 .right-panel-tabs {
   display: flex;
   border-bottom: 1px solid var(--border-subtle);
-  padding: 6px;
+  padding: 8px;
   gap: 4px;
 }
 
 .right-panel-tab {
   flex: 1;
-  height: 30px;
+  height: 31px;
   border-radius: var(--radius-sm);
   font-size: 12px;
   font-weight: 600;
@@ -772,8 +832,8 @@ select:focus-visible {
 }
 
 .right-panel-tab.active {
-  background: var(--bg-active);
-  color: var(--brand-blue);
+  background: var(--grad-cta);
+  color: #ffffff;
 }
 
 .right-panel-body {
@@ -790,8 +850,8 @@ select:focus-visible {
   line-height: 1.5;
   padding: 10px 12px;
   border-radius: var(--radius-sm);
-  background: rgba(40, 161, 227, 0.1);
-  border: 1px solid rgba(40, 161, 227, 0.3);
+  background: linear-gradient(135deg, rgba(29, 92, 184, 0.08), rgba(24, 180, 196, 0.12));
+  border: 1px solid rgba(24, 180, 196, 0.3);
   color: var(--text-primary);
 }
 
@@ -801,13 +861,13 @@ select:focus-visible {
   font-size: 12.5px;
   line-height: 1.5;
   white-space: pre-wrap;
-  background: var(--bg-surface);
+  background: var(--bg-card);
   border: 1px solid var(--border-subtle);
 }
 
 .ai-bubble.user {
   background: var(--bg-active);
-  border-color: rgba(37, 130, 229, 0.3);
+  border-color: rgba(29, 100, 200, 0.28);
 }
 
 .webview-placeholder {
@@ -825,8 +885,8 @@ select:focus-visible {
 
 /* Status Bar */
 .status-bar {
-  height: 24px;
-  padding: 0 12px;
+  height: 25px;
+  padding: 0 14px;
   display: flex;
   align-items: center;
   justify-content: space-between;
