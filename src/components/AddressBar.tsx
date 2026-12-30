@@ -99,7 +99,7 @@ export const AddressBar: React.FC<AddressBarProps> = ({
         return (
           <span
             className="trust-pill trusted"
-            title="신뢰된 하나복 내부 앱 도메인 (*.hanabok.kr / localhost)"
+            title="하나복 OS 또는 신뢰된 하나복 앱 도메인"
           >
             <ShieldCheck size={11} />
             신뢰된 앱

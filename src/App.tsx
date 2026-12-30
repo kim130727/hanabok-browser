@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Globe } from "lucide-react";
 import { AddressBar } from "./components/AddressBar";
+import { osAppUrl } from "./core/hanabokOs";
 import { InternalPages } from "./components/InternalPages";
 import { RightPanel } from "./components/RightPanel";
 import { Sidebar } from "./components/Sidebar";
@@ -83,7 +84,7 @@ export default function App() {
 
   const [user, setUser] = useState<UserProfile | null>(null);
   const [churches, setChurches] = useState<Church[]>([]);
-  const [apps, setApps] = useState<AppRegistryItem[]>([]);
+  const [registry, setApps] = useState<AppRegistryItem[]>([]);
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
   const [recentDocs, setRecentDocs] = useState<RecentDocument[]>([]);
   const [appMeta, setAppMeta] = useState<AppMeta | null>(null);
@@ -104,6 +105,13 @@ export default function App() {
   );
 
   const activeChurchId = store.settings.activeChurchId;
+  const apps = useMemo(
+    () => registry.map(app => ({
+      ...app,
+      url: osAppUrl(app.internalRoute, activeChurchId) ?? app.url,
+    })),
+    [registry, activeChurchId]
+  );
   const activeChurch = useMemo(
     () => churches.find((c) => c.id === activeChurchId) ?? churches[0],
     [churches, activeChurchId]
@@ -245,7 +253,7 @@ export default function App() {
       if (!activeTab) return;
       try {
         const normalized = await normalizeUrl(
-          rawInput,
+          osAppUrl(rawInput.trim(), activeChurchId) ?? rawInput,
           store.settings.searchEngine
         );
         const nextTitle =

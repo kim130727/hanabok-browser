@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { OS_ORIGIN } from "../core/hanabokOs";
 import {
   AlertTriangle,
   Bookmark,
@@ -581,6 +582,7 @@ export const InternalPages: React.FC<InternalPagesProps> = ({
                 a.id !== "home" && dataProvider.canAccessApp(activeRole, a)
             )
             .map((app) => {
+              const isOsApp = app.url.startsWith(OS_ORIGIN + "/");
               const meta = appMetaMap[app.id] ?? {
                 tags: "#하나복앱",
                 sub: "HANABOK APP",
@@ -603,9 +605,9 @@ export const InternalPages: React.FC<InternalPagesProps> = ({
                     <button
                       type="button"
                       className="btn-pill-sky"
-                      onClick={() => onNavigate(app.internalRoute)}
+                      onClick={() => onNavigate(isOsApp ? app.url : app.internalRoute)}
                     >
-                      자세히 보기
+                      {isOsApp ? "웹앱 열기" : "자세히 보기"}
                     </button>
                   </div>
                 </div>

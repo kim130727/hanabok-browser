@@ -1,3 +1,4 @@
+import { OS_ORIGIN } from "./hanabokOs";
 import { invoke } from "@tauri-apps/api/core";
 import { listen, UnlistenFn } from "@tauri-apps/api/event";
 import { openPath } from "@tauri-apps/plugin-opener";
@@ -131,6 +132,7 @@ export async function normalizeUrl(
     const u = new URL(finalUrl);
     const host = u.hostname.toLowerCase();
     const isTrusted =
+      u.origin === OS_ORIGIN ||
       host === "hanabok.kr" ||
       host.endsWith(".hanabok.kr") ||
       host === "localhost" ||

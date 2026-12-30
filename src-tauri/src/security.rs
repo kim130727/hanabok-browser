@@ -38,7 +38,10 @@ pub fn classify_url(raw: &str) -> TrustZone {
     match parsed.scheme() {
         "http" | "https" => {
             let host = parsed.host_str().unwrap_or("").to_lowercase();
-            if host == "hanabok.kr"
+            if (parsed.scheme() == "https"
+                && host == "hanabok-os.kim130727.workers.dev"
+                && parsed.port().is_none())
+                || host == "hanabok.kr"
                 || host.ends_with(".hanabok.kr")
                 || host == "localhost"
                 || host == "127.0.0.1"
@@ -161,6 +164,8 @@ mod tests {
     #[test]
     fn classifies_internal_trusted_external_and_blocked() {
         assert_eq!(classify_url("hanabok://home"), TrustZone::InternalPage);
+        assert_eq!(classify_url("https://hanabok-os.kim130727.workers.dev/c/demo/office"), TrustZone::TrustedApp);
+        assert_eq!(classify_url("https://other.kim130727.workers.dev"), TrustZone::ExternalWeb);
         assert_eq!(classify_url("https://os.hanabok.kr"), TrustZone::TrustedApp);
         assert_eq!(classify_url("https://office.hanabok.kr/doc/1"), TrustZone::TrustedApp);
         assert_eq!(classify_url("http://localhost:3000"), TrustZone::TrustedApp);
