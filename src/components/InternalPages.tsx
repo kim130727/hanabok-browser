@@ -37,7 +37,7 @@ import {
   getFirebaseAdapterStatus,
   ROLE_LABELS,
 } from "../core/dataProvider";
-import { isTauriRuntime, openDownloadedFile } from "../core/tauriBridge";
+import { openDownloadedFile } from "../core/tauriBridge";
 
 interface InternalPagesProps {
   route: string;
@@ -517,13 +517,9 @@ export const InternalPages: React.FC<InternalPagesProps> = ({
         <div className="home-brand">
           <img src="/logo.png" alt="하나복 로고" className="home-logo" />
           <div>
-            <div className="home-title">
-              {church?.name ?? "새누리3교회"}
-            </div>
+            <div className="home-title">하나복 OS</div>
             <div className="home-subtitle">
-              Hanabok OS ·{" "}
-              {activeRole ? ROLE_LABELS[activeRole] : "-"} ·{" "}
-              {isTauriRuntime() ? "WebView2" : "웹 프리뷰"}
+              로그인 · 교회 선택 · 로컬 모드는 하나복 OS(Firebase)에서 통합 관리됩니다
             </div>
           </div>
         </div>
@@ -551,6 +547,21 @@ export const InternalPages: React.FC<InternalPagesProps> = ({
 
       <section className="home-tiles-section" aria-label="하나복 바로가기">
         <div className="brave-tile-row">
+          <button
+            type="button"
+            className="brave-tile"
+            onClick={() => onNavigate(`${OS_ORIGIN}/`)}
+            title="하나복 OS 열기 (Firebase 로그인 · 교회 선택 · 로컬 모드)"
+          >
+            <span className="brave-tile-icon office">
+              <img
+                src="/logo.png"
+                alt="하나복 OS"
+                style={{ width: 28, height: 28, objectFit: "contain" }}
+              />
+            </span>
+            <span className="brave-tile-label">하나복 OS</span>
+          </button>
           {apps
             .filter(
               (a) =>
@@ -600,24 +611,12 @@ export const InternalPages: React.FC<InternalPagesProps> = ({
 
       <div className="home-summary-strip">
         <div className="summary-chip">
-          <span className="summary-chip-label">등록 교인</span>
-          <strong>{church?.memberCount ?? 0}명</strong>
-        </div>
-        <div className="summary-chip">
-          <span className="summary-chip-label">대기 결재</span>
-          <strong style={{ color: "var(--amber)" }}>
-            {church?.pendingApprovals ?? 0}건
-          </strong>
-        </div>
-        <div className="summary-chip">
-          <span className="summary-chip-label">월간 예산 집행률</span>
-          <strong style={{ color: "var(--teal)" }}>
-            {church?.monthlyBudgetRate ?? 0}%
-          </strong>
+          <ShieldCheck size={13} color="var(--accent)" />
+          <span className="summary-chip-label">인증·교회 선택: 하나복 OS (Firebase) 일원화</span>
         </div>
         <div className="summary-chip">
           <ShieldCheck size={13} color="var(--success)" />
-          <span className="summary-chip-label">외부 웹 격리 활성</span>
+          <span className="summary-chip-label">외부 웹 격리 활성 · WebView2 세션 자동 유지</span>
         </div>
       </div>
 

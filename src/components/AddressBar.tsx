@@ -17,22 +17,12 @@ import {
   Sparkles,
   Sun,
 } from "lucide-react";
-import {
-  BrowserTab,
-  Church,
-  UserProfile,
-  UserRole,
-} from "../core/contracts";
-import { ROLE_LABELS } from "../core/dataProvider";
+import { BrowserTab } from "../core/contracts";
 
 interface AddressBarProps {
   activeTab: BrowserTab;
   inputRef: React.RefObject<HTMLInputElement>;
   isBookmarked: boolean;
-  churches: Church[];
-  activeChurchId: string;
-  user: UserProfile | null;
-  activeRole: UserRole | undefined;
   theme: "dark" | "light";
   rightPanelOpen: boolean;
   onNavigate: (rawInput: string) => void;
@@ -43,7 +33,6 @@ interface AddressBarProps {
   onToggleBookmark: () => void;
   onOpenInternal: (route: string) => void;
   onPrint: () => void;
-  onSwitchChurch: (churchId: string) => void;
   onToggleTheme: () => void;
   onToggleRightPanel: () => void;
   onLogout: () => void;
@@ -53,10 +42,6 @@ export const AddressBar: React.FC<AddressBarProps> = ({
   activeTab,
   inputRef,
   isBookmarked,
-  churches,
-  activeChurchId,
-  user,
-  activeRole,
   theme,
   rightPanelOpen,
   onNavigate,
@@ -67,7 +52,6 @@ export const AddressBar: React.FC<AddressBarProps> = ({
   onToggleBookmark,
   onOpenInternal,
   onPrint,
-  onSwitchChurch,
   onToggleTheme,
   onToggleRightPanel,
   onLogout,
@@ -244,38 +228,15 @@ export const AddressBar: React.FC<AddressBarProps> = ({
         </button>
       </div>
 
-      <select
-        className="church-select"
-        value={activeChurchId}
-        onChange={(e) => onSwitchChurch(e.target.value)}
-        aria-label="교회 업무 공간 선택"
-        title="멀티 테넌트 교회 업무 공간 전환"
+      <button
+        type="button"
+        className="icon-btn"
+        onClick={onLogout}
+        title="공유 PC 세션 정리 (열린 외부 탭 닫기)"
+        aria-label="세션 정리"
       >
-        {churches.map((c) => (
-          <option key={c.id} value={c.id}>
-            ⛪ {c.name}
-          </option>
-        ))}
-      </select>
-
-      {user && (
-        <div className="user-chip" title={`${user.email}`}>
-          <span>{user.displayName}</span>
-          {activeRole && (
-            <span className="role-tag">{ROLE_LABELS[activeRole]}</span>
-          )}
-          <button
-            type="button"
-            className="icon-btn"
-            style={{ width: 22, height: 22 }}
-            onClick={onLogout}
-            title="세션 로그아웃 (공유 PC 민감 세션 정리)"
-            aria-label="로그아웃"
-          >
-            <LogOut size={13} />
-          </button>
-        </div>
-      )}
+        <LogOut size={15} />
+      </button>
 
       <button
         type="button"

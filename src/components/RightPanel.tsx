@@ -132,8 +132,7 @@ export const RightPanel: React.FC<RightPanelProps> = ({
             </div>
           </div>
           <div className="ai-guard-banner">
-            <strong>MCP 읽기/초안 모드</strong> · 테넌트:{" "}
-            <strong>{church?.name}</strong>
+            <strong>MCP 읽기/초안 모드</strong> · <strong>Hanabok OS (Firebase 연동)</strong>
             <br />
             외부 웹페이지 콘텐츠는 도구 권한과 분리되며, 결재 승인은 AI가
             대체하지 않습니다.
@@ -254,14 +253,11 @@ export const RightPanel: React.FC<RightPanelProps> = ({
           </div>
           <div className="card" style={{ padding: 12 }}>
             <div className="card-title" style={{ marginBottom: 6 }}>
-              활성 테넌트 경계
+              인증 및 세션 관리
             </div>
             <p style={{ fontSize: 12, color: "var(--text-secondary)", lineHeight: 1.5 }}>
-              교회 ID: <code>churches/{church?.id}</code>
-              <br />
-              스키마 버전: <code>v{church?.schemaVersion}</code>
-              <br />
-              요금제 모델: <strong>{church?.plan}</strong>
+              로그인 · 교회 선택 · 로컬 모드는 <strong>하나복 OS (Firebase)</strong>에서
+              단일 관리되며, WebView2 쿠키/IndexedDB를 통해 세션이 유지됩니다.
             </p>
           </div>
         </div>

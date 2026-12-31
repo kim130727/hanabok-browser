@@ -138,9 +138,9 @@ export default function App() {
   const apps = useMemo(
     () => registry.map(app => ({
       ...app,
-      url: osAppUrl(app.internalRoute, activeChurchId) ?? app.url,
+      url: osAppUrl(app.internalRoute) ?? app.url,
     })),
-    [registry, activeChurchId]
+    [registry]
   );
   const activeChurch = useMemo(
     () => churches.find((c) => c.id === activeChurchId) ?? churches[0],
@@ -287,7 +287,7 @@ export default function App() {
       if (!activeTab) return;
       try {
         const normalized = await normalizeUrl(
-          osAppUrl(rawInput.trim(), activeChurchId) ?? rawInput,
+          osAppUrl(rawInput.trim()) ?? rawInput,
           store.settings.searchEngine
         );
         const nextTitle =
@@ -475,11 +475,6 @@ export default function App() {
     }
   };
 
-  const handleSwitchChurch = async (churchId: string) => {
-    await updateSettings({ ...store.settings, activeChurchId: churchId });
-    setStatusMessage(`업무 공간 전환: ${churchId}`);
-  };
-
   const handleLogout = async () => {
     await clearSensitiveSession();
     const freshTab = createInitialTab(activeChurchId);
@@ -516,10 +511,6 @@ export default function App() {
           activeTab={activeTab}
           inputRef={addressInputRef}
           isBookmarked={isCurrentBookmarked}
-          churches={churches}
-          activeChurchId={activeChurchId}
-          user={user}
-          activeRole={activeRole}
           theme={store.settings.theme}
           rightPanelOpen={rightPanelOpen}
           onNavigate={navigateActiveTab}
@@ -540,7 +531,6 @@ export default function App() {
               window.print();
             }
           }}
-          onSwitchChurch={handleSwitchChurch}
           onToggleTheme={() =>
             updateSettings({
               ...store.settings,
@@ -658,7 +648,7 @@ export default function App() {
         <footer className="status-bar">
           <span>{statusMessage}</span>
           <span>
-            {activeChurch?.name} · {appMeta?.engine ?? "Tauri v2 + Wry"} ·{" "}
+            Hanabok OS (Firebase 세션 연동) · {appMeta?.engine ?? "Tauri v2 + Wry"} ·{" "}
             {tabs.length}개 탭
           </span>
         </footer>

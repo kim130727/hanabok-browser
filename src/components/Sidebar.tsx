@@ -69,6 +69,22 @@ export const Sidebar: React.FC<SidebarProps> = ({
     >
       <div className="sidebar-section-label">업무 공간</div>
 
+      <button
+        type="button"
+        className={`sidebar-item ${
+          currentUrl === `${OS_ORIGIN}/` ? "active" : ""
+        }`}
+        onClick={() => onOpenRoute(`${OS_ORIGIN}/`)}
+        title="하나복 OS 열기 (Firebase 로그인 · 교회 선택 · 로컬 모드)"
+      >
+        <img
+          src="/logo.png"
+          alt="하나복 OS"
+          style={{ width: 15, height: 15, objectFit: "contain", flexShrink: 0 }}
+        />
+        <span>하나복 OS</span>
+      </button>
+
       {apps.map((app) => {
         if (!dataProvider.canAccessApp(activeRole, app)) {
           return null;
