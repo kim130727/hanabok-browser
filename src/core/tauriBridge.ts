@@ -192,7 +192,7 @@ export async function tabClose(tabId: string): Promise<void> {
 
 export async function tabAction(
   tabId: string,
-  action: "back" | "forward" | "reload" | "print"
+  action: "back" | "forward" | "reload" | "print" | "youtube-skip"
 ): Promise<void> {
   if (!isTauriRuntime()) {
     if (action === "print") window.print();

@@ -1,8 +1,11 @@
 import React, { useState } from "react";
 import { Bell, Bot, Send, ShieldCheck } from "lucide-react";
+import { isTauriRuntime } from "../core/tauriBridge";
 import { Church, NotificationItem, TrustZone } from "../core/contracts";
 
 interface RightPanelProps {
+  autoSkip: boolean;
+  onAutoSkipChange: (enabled: boolean) => void;
   church: Church | undefined;
   trustZone: TrustZone;
   notifications: NotificationItem[];
@@ -16,6 +19,8 @@ interface ChatMessage {
 }
 
 export const RightPanel: React.FC<RightPanelProps> = ({
+  autoSkip,
+  onAutoSkipChange,
   church,
   trustZone,
   notifications,
@@ -95,6 +100,21 @@ export const RightPanel: React.FC<RightPanelProps> = ({
 
       {activeTab === "ai" && (
         <div className="right-panel-body">
+          <div className="ai-guard-banner">
+            <label>
+              <input
+                type="checkbox"
+                disabled={!isTauriRuntime()}
+                checked={autoSkip}
+                onChange={(event) => onAutoSkipChange(event.target.checked)}
+              /> <strong>YouTube 광고 자동 건너뛰기</strong>
+            </label>
+            <div>
+              {isTauriRuntime()
+                ? "이번 실행 동안 현재 탭에서 건너뛰기 버튼이 활성화되면 자동으로 누릅니다. YouTube 약관상 자동화가 제한될 수 있습니다."
+                : "데스크톱 앱에서 사용할 수 있습니다."}
+            </div>
+          </div>
           <div className="ai-guard-banner">
             <strong>MCP 읽기/초안 모드</strong> · 테넌트:{" "}
             <strong>{church?.name}</strong>

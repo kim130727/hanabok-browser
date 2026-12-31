@@ -4,6 +4,7 @@
 
 ## 주요 구현 기능
 
+- **YouTube 광고 자동 건너뛰기** · 데스크톱의 AI 패널에서 켜면 현재 탭의 YouTube 플레이어에서 활성화된 건너뛰기 버튼을 한 번 누릅니다. 패널을 닫아도 유지되며 앱을 재시작하면 꺼집니다. 광고 횟수는 조절하지 않습니다. [YouTube 약관](https://www.youtube.com/static?template=terms&gl=KR)은 자동화된 접근을 제한하므로 사용에 유의하세요.
 - **네이티브 다중 웹뷰 브라우저 엔진 (Rust / Tauri v2 / Wry)**
   - 다중 탭 생성·전환·닫기 (`Ctrl+T`, `Ctrl+W`, `Ctrl+L`, `Ctrl+R`, `Ctrl+P`)
   - 주소창 URL 정규화 및 검색(Google / Naver / DuckDuckGo), 뒤로/앞으로/새로고침/홈/인쇄

@@ -94,6 +94,7 @@ export default function App() {
   ]);
   const [activeTabId, setActiveTabId] = useState<string>(() => tabs[0].id);
   const [rightPanelOpen, setRightPanelOpen] = useState<boolean>(false);
+  const [autoSkip, setAutoSkip] = useState(false);
   const [statusMessage, setStatusMessage] = useState<string>("준비됨");
 
   const viewportRef = useRef<HTMLDivElement>(null);
@@ -105,6 +106,31 @@ export default function App() {
   );
 
   const activeChurchId = store.settings.activeChurchId;
+
+  useEffect(() => {
+    if (
+      !autoSkip ||
+      !isTauriRuntime() ||
+      !/^https:\/\/(www\.)?youtube\.com\//i.test(activeTab.url)
+    ) return;
+
+    let pending = false;
+    const timer = window.setInterval(async () => {
+      if (pending || document.hidden) return;
+      pending = true;
+      try {
+        await tabAction(activeTab.id, "youtube-skip");
+      } catch (error) {
+        console.warn("YouTube 자동 건너뛰기 중지", error);
+        setStatusMessage("탭 연결 오류로 YouTube 자동 건너뛰기를 껐습니다.");
+        setAutoSkip(false);
+      } finally {
+        pending = false;
+      }
+    }, 750);
+    return () => window.clearInterval(timer);
+  }, [autoSkip, activeTab.id, activeTab.url]);
+
   const apps = useMemo(
     () => registry.map(app => ({
       ...app,
@@ -603,6 +629,8 @@ export default function App() {
 
         {rightPanelOpen && (
           <RightPanel
+            autoSkip={autoSkip}
+            onAutoSkipChange={setAutoSkip}
             church={activeChurch}
             trustZone={activeTab.trustZone}
             notifications={notifications}

@@ -284,11 +284,20 @@ pub fn close_tab(app: &AppHandle, tab_id: &str) -> Result<(), String> {
 }
 
 pub fn eval_tab_action(app: &AppHandle, tab_id: &str, action: &str) -> Result<(), String> {
+    // React can select a tab before its native webview has been created.
+    if action == "youtube-skip" {
+        let state = app.state::<BrowserEngineState>();
+        let visible = state.visible_tab_id.lock().map_err(|e| e.to_string())?;
+        if visible.as_deref() != Some(tab_id) {
+            return Ok(());
+        }
+    }
     let label = webview_label(tab_id);
     let wv = app
         .get_webview(&label)
         .ok_or_else(|| "활성 웹뷰가 없습니다.".to_string())?;
     let script = match action {
+        "youtube-skip" => include_str!("youtube_skip.js"),
         "back" => "window.history.back();",
         "forward" => "window.history.forward();",
         "reload" => "window.location.reload();",
