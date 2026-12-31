@@ -1,6 +1,6 @@
 (() => {
-  if (window !== window.top || document.hidden) return "inactive";
-  if (!["https://www.youtube.com", "https://youtube.com"].includes(location.origin)) return "outside";
+  if (window !== window.top || document.hidden) return { status: "inactive" };
+  if (!["https://www.youtube.com", "https://youtube.com"].includes(location.origin)) return { status: "outside" };
 
   const key = Symbol.for("hanabok.lastSkipButton");
   const player = document.querySelector("#movie_player, .html5-video-player");
@@ -10,10 +10,10 @@
     if (previous && previous.player === player && previous.url === location.href &&
         now - previous.time < 7500) {
       previous.ended ??= now;
-      if (now - previous.ended < 3500) return "ended";
+      if (now - previous.ended < 3500) return { status: "ended" };
     }
     delete window[key];
-    return player ? "ready" : "player";
+    return { status: player ? "ready" : "player" };
   }
 
   const selectors = [
@@ -35,36 +35,19 @@
         !button.checkVisibility({ opacityProperty: true, visibilityProperty: true })) continue;
 
     const rect = button.getBoundingClientRect();
-    const target = document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2);
+    if (rect.width <= 0 || rect.height <= 0) continue;
+    const x = rect.left + rect.width / 2;
+    const y = rect.top + rect.height / 2;
+    const target = document.elementFromPoint(x, y);
     if (!target || !button.contains(target)) continue;
 
     // A first click during a player transition may leave the same control visible.
     const same = previous?.player === player && !previous.ended && previous.url === location.href;
-    if (same && now - previous.time < 2000) return previous.retried ? "retry" : "clicked";
-    if (same && previous.retried) return "manual";
+    if (same && now - previous.time < 2000) return { status: previous.retried ? "retry" : "clicked" };
+    if (same && previous.retried) return { status: "manual" };
     window[key] = { player, url: location.href, time: now, retried: same };
-    if (!same) {
-      button.click();
-      return "clicked";
-    }
-
-    // Some controls handle the press on a child element, not the outer button.
-    // Stay inside the visible skip control even if a handler changes the page.
-    const clientX = rect.x + rect.width / 2;
-    const clientY = rect.y + rect.height / 2;
-    for (const type of ["pointerdown", "mousedown", "pointerup", "mouseup", "click"]) {
-      if (!player.matches(".ad-showing, .ad-interrupting") ||
-          !button.contains(target) || !button.isConnected ||
-          button.matches(":disabled, [aria-disabled=true]") ||
-          document.elementFromPoint(clientX, clientY) !== target) break;
-      const EventType = type.startsWith("pointer") ? PointerEvent : MouseEvent;
-      target.dispatchEvent(new EventType(type, {
-        view: window, bubbles: true, cancelable: true, composed: true, clientX, clientY,
-        buttons: type.endsWith("down") ? 1 : 0, pointerType: "mouse", isPrimary: true,
-      }));
-    }
-    return "retry";
+    return { status: same ? "retry" : "clicked", x, y };
   }
   delete window[key];
-  return "waiting";
+  return { status: "waiting" };
 })();

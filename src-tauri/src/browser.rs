@@ -283,6 +283,103 @@ pub fn close_tab(app: &AppHandle, tab_id: &str) -> Result<(), String> {
     Ok(())
 }
 
+#[derive(Debug, Deserialize)]
+struct YoutubeSkipProbe {
+    status: String,
+    x: Option<f64>,
+    y: Option<f64>,
+}
+
+#[cfg(target_os = "windows")]
+async fn dispatch_cdp_click(wv: &tauri::Webview, x: f64, y: f64) -> Result<(), String> {
+    use webview2_com::CallDevToolsProtocolMethodCompletedHandler;
+    use windows_core::HSTRING;
+
+    let moved_params = serde_json::json!({
+        "type": "mouseMoved",
+        "x": x,
+        "y": y,
+        "button": "none",
+        "buttons": 0,
+        "pointerType": "mouse"
+    })
+    .to_string();
+    let pressed_params = serde_json::json!({
+        "type": "mousePressed",
+        "x": x,
+        "y": y,
+        "button": "left",
+        "buttons": 1,
+        "clickCount": 1,
+        "pointerType": "mouse"
+    })
+    .to_string();
+    let released_params = serde_json::json!({
+        "type": "mouseReleased",
+        "x": x,
+        "y": y,
+        "button": "left",
+        "buttons": 0,
+        "clickCount": 1,
+        "pointerType": "mouse"
+    })
+    .to_string();
+
+    let (tx, mut rx) = tauri::async_runtime::channel::<Result<(), String>>(1);
+
+    wv.with_webview(move |platform_webview| {
+        let result: Result<(), String> = (|| {
+            let core_webview = unsafe {
+                platform_webview
+                    .controller()
+                    .CoreWebView2()
+                    .map_err(|e| e.to_string())?
+            };
+            let method = HSTRING::from("Input.dispatchMouseEvent");
+            let noop_1 = CallDevToolsProtocolMethodCompletedHandler::create(Box::new(|_, _| Ok(())));
+            let noop_2 = CallDevToolsProtocolMethodCompletedHandler::create(Box::new(|_, _| Ok(())));
+            let tx_done = tx.clone();
+            let done_handler =
+                CallDevToolsProtocolMethodCompletedHandler::create(Box::new(move |hr, _json| {
+                    let res = hr.map_err(|e| e.to_string());
+                    let _ = tx_done.try_send(res);
+                    Ok(())
+                }));
+
+            unsafe {
+                core_webview
+                    .CallDevToolsProtocolMethod(&method, &HSTRING::from(&moved_params), &noop_1)
+                    .map_err(|e| e.to_string())?;
+                core_webview
+                    .CallDevToolsProtocolMethod(&method, &HSTRING::from(&pressed_params), &noop_2)
+                    .map_err(|e| e.to_string())?;
+                core_webview
+                    .CallDevToolsProtocolMethod(
+                        &method,
+                        &HSTRING::from(&released_params),
+                        &done_handler,
+                    )
+                    .map_err(|e| e.to_string())?;
+            }
+            Ok(())
+        })();
+
+        if let Err(err) = result {
+            let _ = tx.try_send(Err(err));
+        }
+    })
+    .map_err(|e| e.to_string())?;
+
+    rx.recv()
+        .await
+        .unwrap_or_else(|| Err("CDP 클릭 응답을 받지 못했습니다.".into()))
+}
+
+#[cfg(not(target_os = "windows"))]
+async fn dispatch_cdp_click(_wv: &tauri::Webview, _x: f64, _y: f64) -> Result<(), String> {
+    Err("WebView2 CDP 클릭은 Windows에서만 지원됩니다.".into())
+}
+
 #[tauri::command]
 pub async fn youtube_skip_cmd(app: AppHandle, tab_id: String) -> Result<String, String> {
     {
@@ -301,10 +398,30 @@ pub async fn youtube_skip_cmd(app: AppHandle, tab_id: String) -> Result<String, 
     }
     let (tx, mut rx) = tauri::async_runtime::channel(1);
     wv.eval_with_callback(include_str!("youtube_skip.js"), move |json| {
-        let result = serde_json::from_str::<String>(&json).unwrap_or_else(|_| "error".into());
-        let _ = tx.try_send(result);
-    }).map_err(|e| e.to_string())?;
-    Ok(rx.recv().await.unwrap_or_else(|| "error".into()))
+        let probe = serde_json::from_str::<YoutubeSkipProbe>(&json).unwrap_or(YoutubeSkipProbe {
+            status: "error".into(),
+            x: None,
+            y: None,
+        });
+        let _ = tx.try_send(probe);
+    })
+    .map_err(|e| e.to_string())?;
+
+    let probe = rx.recv().await.unwrap_or(YoutubeSkipProbe {
+        status: "error".into(),
+        x: None,
+        y: None,
+    });
+
+    if let (Some(x), Some(y)) = (probe.x, probe.y) {
+        if x.is_finite() && y.is_finite() {
+            if dispatch_cdp_click(&wv, x, y).await.is_err() {
+                return Ok("error".into());
+            }
+        }
+    }
+
+    Ok(probe.status)
 }
 
 pub fn eval_tab_action(app: &AppHandle, tab_id: &str, action: &str) -> Result<(), String> {
