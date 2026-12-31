@@ -34,9 +34,18 @@ pub struct TabTitlePayload {
     pub title: String,
 }
 
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct TabFullscreenPayload {
+    pub tab_id: String,
+    pub fullscreen: bool,
+}
+
 pub struct BrowserEngineState {
     pub active_webviews: Mutex<HashSet<String>>,
     pub visible_tab_id: Mutex<Option<String>>,
+    pub fullscreen_tab_id: Mutex<Option<String>>,
+    pub window_was_fullscreen: Mutex<bool>,
 }
 
 impl Default for BrowserEngineState {
@@ -44,9 +53,112 @@ impl Default for BrowserEngineState {
         Self {
             active_webviews: Mutex::new(HashSet::new()),
             visible_tab_id: Mutex::new(None),
+            fullscreen_tab_id: Mutex::new(None),
+            window_was_fullscreen: Mutex::new(false),
         }
     }
 }
+
+fn exit_fullscreen_if_needed(app: &AppHandle, tab_id: Option<&str>) {
+    let state = app.state::<BrowserEngineState>();
+    let exited_tab = {
+        let mut fs = match state.fullscreen_tab_id.lock() {
+            Ok(g) => g,
+            Err(_) => return,
+        };
+        let matches = match (fs.as_deref(), tab_id) {
+            (Some(_), None) => true,
+            (Some(current), Some(target)) => current == target,
+            (None, _) => false,
+        };
+        if matches {
+            fs.take()
+        } else {
+            None
+        }
+    };
+
+    if let Some(tid) = exited_tab {
+        let restore_fs = state
+            .window_was_fullscreen
+            .lock()
+            .map(|g| *g)
+            .unwrap_or(false);
+        if let Some(main_window) = app.get_window("main") {
+            let _ = main_window.set_fullscreen(restore_fs);
+        }
+        let _ = app.emit(
+            "tab-fullscreen-changed",
+            TabFullscreenPayload {
+                tab_id: tid,
+                fullscreen: false,
+            },
+        );
+    }
+}
+
+#[cfg(target_os = "windows")]
+fn attach_fullscreen_listener(app: AppHandle, tab_id: String, child: &tauri::Webview) {
+    use webview2_com::ContainsFullScreenElementChangedEventHandler;
+    use windows_core::BOOL;
+
+    let _ = child.with_webview(move |platform_webview| {
+        let Ok(core_webview) = (unsafe { platform_webview.controller().CoreWebView2() }) else {
+            return;
+        };
+        let app_fs = app.clone();
+        let tab_id_fs = tab_id.clone();
+        let handler = ContainsFullScreenElementChangedEventHandler::create(Box::new(
+            move |sender, _args| {
+                let mut is_fs = false;
+                if let Some(wv2) = sender {
+                    let mut flag = BOOL::default();
+                    if unsafe { wv2.ContainsFullScreenElement(&mut flag) }.is_ok() {
+                        is_fs = flag.as_bool();
+                    }
+                }
+
+                let state = app_fs.state::<BrowserEngineState>();
+                if is_fs {
+                    let already_fs = state
+                        .fullscreen_tab_id
+                        .lock()
+                        .map(|g| g.is_some())
+                        .unwrap_or(false);
+                    if !already_fs {
+                        if let Some(main_window) = app_fs.get_window("main") {
+                            let prev = main_window.is_fullscreen().unwrap_or(false);
+                            if let Ok(mut was) = state.window_was_fullscreen.lock() {
+                                *was = prev;
+                            }
+                            let _ = main_window.set_fullscreen(true);
+                        }
+                    }
+                    if let Ok(mut fs) = state.fullscreen_tab_id.lock() {
+                        *fs = Some(tab_id_fs.clone());
+                    }
+                    let _ = app_fs.emit(
+                        "tab-fullscreen-changed",
+                        TabFullscreenPayload {
+                            tab_id: tab_id_fs.clone(),
+                            fullscreen: true,
+                        },
+                    );
+                } else {
+                    exit_fullscreen_if_needed(&app_fs, Some(&tab_id_fs));
+                }
+                Ok(())
+            },
+        ));
+        let mut token = 0i64;
+        let _ = unsafe {
+            core_webview.add_ContainsFullScreenElementChanged(&handler, &mut token)
+        };
+    });
+}
+
+#[cfg(not(target_os = "windows"))]
+fn attach_fullscreen_listener(_app: AppHandle, _tab_id: String, _child: &tauri::Webview) {}
 
 fn webview_label(tab_id: &str) -> String {
     format!("tab-{tab_id}")
@@ -68,6 +180,7 @@ pub fn hide_all_tab_webviews(app: &AppHandle) -> Result<(), String> {
     if let Ok(mut vis) = state.visible_tab_id.lock() {
         *vis = None;
     }
+    exit_fullscreen_if_needed(app, None);
     Ok(())
 }
 
@@ -210,6 +323,7 @@ pub fn open_or_navigate_tab(
                 LogicalSize::new(bounds.width.max(100.0), bounds.height.max(100.0)),
             )
             .map_err(|e| format!("웹뷰 생성 실패: {e}"))?;
+        attach_fullscreen_listener(app.clone(), tab_id.to_string(), &child);
         let _ = child.show();
         let _ = child.set_focus();
 
@@ -280,6 +394,7 @@ pub fn close_tab(app: &AppHandle, tab_id: &str) -> Result<(), String> {
             *vis = None;
         }
     }
+    exit_fullscreen_if_needed(app, Some(tab_id));
     Ok(())
 }
 

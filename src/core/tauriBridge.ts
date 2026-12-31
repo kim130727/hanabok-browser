@@ -350,6 +350,7 @@ export async function subscribeBrowserEvents(handlers: {
   }) => void;
   onTitleChanged: (payload: { tabId: string; title: string }) => void;
   onDownloadUpdated: (payload: DownloadItem) => void;
+  onFullscreenChanged?: (payload: { tabId: string; fullscreen: boolean }) => void;
 }): Promise<UnlistenFn> {
   if (!isTauriRuntime()) {
     return () => {};
@@ -366,9 +367,14 @@ export async function subscribeBrowserEvents(handlers: {
   const un3 = await listen<DownloadItem>("download-updated", (e) =>
     handlers.onDownloadUpdated(e.payload)
   );
+  const un4 = await listen<{ tabId: string; fullscreen: boolean }>(
+    "tab-fullscreen-changed",
+    (e) => handlers.onFullscreenChanged?.(e.payload)
+  );
   return () => {
     un1();
     un2();
     un3();
+    un4();
   };
 }

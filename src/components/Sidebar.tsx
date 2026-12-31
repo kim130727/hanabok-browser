@@ -31,21 +31,21 @@ interface SidebarProps {
 function renderIcon(iconKey: AppRegistryItem["iconKey"]) {
   switch (iconKey) {
     case "home":
-      return <Home size={16} />;
+      return <Home size={15} strokeWidth={1.8} />;
     case "office":
-      return <FileSpreadsheet size={16} />;
+      return <FileSpreadsheet size={15} strokeWidth={1.8} />;
     case "erp":
-      return <FolderKanban size={16} />;
+      return <FolderKanban size={15} strokeWidth={1.8} />;
     case "members":
-      return <Users size={16} />;
+      return <Users size={15} strokeWidth={1.8} />;
     case "approval":
-      return <FileCheck2 size={16} />;
+      return <FileCheck2 size={15} strokeWidth={1.8} />;
     case "drive":
-      return <HardDrive size={16} />;
+      return <HardDrive size={15} strokeWidth={1.8} />;
     case "calendar":
-      return <Calendar size={16} />;
+      return <Calendar size={15} strokeWidth={1.8} />;
     default:
-      return <Compass size={16} />;
+      return <Compass size={15} strokeWidth={1.8} />;
   }
 }
 

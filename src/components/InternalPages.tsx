@@ -3,14 +3,21 @@ import { OS_ORIGIN } from "../core/hanabokOs";
 import {
   AlertTriangle,
   Bookmark,
-  CheckCircle2,
+  Calendar,
+  Compass,
   ExternalLink,
+  FileCheck2,
+  FileSpreadsheet,
   FileText,
+  FolderKanban,
   FolderOpen,
   Globe,
+  HardDrive,
   RefreshCw,
+  Search,
   ShieldCheck,
   Trash2,
+  Users,
 } from "lucide-react";
 import {
   AppMeta,
@@ -484,33 +491,45 @@ export const InternalPages: React.FC<InternalPagesProps> = ({
     }
   }
 
-  // Default: hanabok://home (Hanabok OS Workspace Dashboard)
-  const appMetaMap: Record<string, { tags: string; sub: string }> = {
-    office: { tags: "#문서 #시트 #RustWASM", sub: "HANABOK OFFICE" },
-    erp: { tags: "#재정 #회계 #예산전표", sub: "HANABOK ERP" },
-    members: { tags: "#교적 #부서 #출석관리", sub: "HANABOK MEMBERS" },
-    approval: { tags: "#전자결재 #지출결의 #승인", sub: "HANABOK APPROVAL" },
-    drive: { tags: "#파일보관 #ObjectStorage", sub: "HANABOK DRIVE" },
-    calendar: { tags: "#사역일정 #전자주보", sub: "HANABOK CALENDAR" },
+  // Default: hanabok://home (Brave-style clean New Tab & Hanabok App Tiles)
+  const renderAppTileIcon = (iconKey: AppRegistryItem["iconKey"]) => {
+    switch (iconKey) {
+      case "office":
+        return <FileSpreadsheet size={24} strokeWidth={1.8} />;
+      case "erp":
+        return <FolderKanban size={24} strokeWidth={1.8} />;
+      case "members":
+        return <Users size={24} strokeWidth={1.8} />;
+      case "approval":
+        return <FileCheck2 size={24} strokeWidth={1.8} />;
+      case "drive":
+        return <HardDrive size={24} strokeWidth={1.8} />;
+      case "calendar":
+        return <Calendar size={24} strokeWidth={1.8} />;
+      default:
+        return <Compass size={24} strokeWidth={1.8} />;
+    }
   };
 
   return (
-    <div className="internal-page">
-      <div className="hero-banner">
-        <div className="hero-brand-wrap">
-          <img src="/logo.png" alt="하나복 로고" className="hero-logo" />
+    <div className="internal-page home-minimal">
+      <div className="home-top">
+        <div className="home-brand">
+          <img src="/logo.png" alt="하나복 로고" className="home-logo" />
           <div>
-            <div className="hero-title">
-              {church?.name ?? "새누리3교회"} 통합 업무 공간
+            <div className="home-title">
+              {church?.name ?? "새누리3교회"}
             </div>
-            <div className="hero-subtitle">
-              하나님나라복음 DNA 네트워크 · Hanabok OS ·{" "}
-              {isTauriRuntime() ? "Wry/WebView2 엔진 활성" : "웹 프리뷰 모드"}
+            <div className="home-subtitle">
+              Hanabok OS ·{" "}
+              {activeRole ? ROLE_LABELS[activeRole] : "-"} ·{" "}
+              {isTauriRuntime() ? "WebView2" : "웹 프리뷰"}
             </div>
           </div>
         </div>
 
         <form
+          className="home-search-form"
           onSubmit={(e) => {
             e.preventDefault();
             if (quickQuery.trim()) {
@@ -518,64 +537,20 @@ export const InternalPages: React.FC<InternalPagesProps> = ({
               setQuickQuery("");
             }
           }}
-          style={{ display: "flex", gap: 8, minWidth: 280, flex: "0 1 380px" }}
         >
+          <Search size={15} className="home-search-icon" />
           <input
             type="text"
+            className="home-search-input"
             value={quickQuery}
             onChange={(e) => setQuickQuery(e.target.value)}
-            placeholder="웹 검색 또는 URL 입력 (예: naver.com)"
-            style={{
-              flex: 1,
-              height: 36,
-              padding: "0 14px",
-              borderRadius: 6,
-              border: "1px solid var(--border-strong)",
-              background: "var(--bg-input)",
-              color: "var(--text-primary)",
-              fontSize: 13,
-            }}
+            placeholder="Google에서 검색하거나 URL을 입력하세요"
           />
-          <button type="submit" className="btn btn-primary" style={{ height: 36 }}>
-            <Globe size={14} /> 바로 이동
-          </button>
         </form>
       </div>
 
-      <div className="kpi-grid">
-        <div className="card kpi-card">
-          <div className="kpi-label">등록 교인 수</div>
-          <div className="kpi-value">{church?.memberCount ?? 0}명</div>
-        </div>
-        <div className="card kpi-card gold">
-          <div className="kpi-label">대기 중 전자결재</div>
-          <div className="kpi-value" style={{ color: "var(--amber)" }}>
-            {church?.pendingApprovals ?? 0}건
-          </div>
-        </div>
-        <div className="card kpi-card teal">
-          <div className="kpi-label">월간 예산 집행률</div>
-          <div className="kpi-value" style={{ color: "var(--teal)" }}>
-            {church?.monthlyBudgetRate ?? 0}%
-          </div>
-        </div>
-        <div className="card kpi-card sky">
-          <div className="kpi-label">현재 계정 역할</div>
-          <div className="kpi-value" style={{ fontSize: 19, paddingTop: 4 }}>
-            {activeRole ? ROLE_LABELS[activeRole] : "-"}
-          </div>
-        </div>
-      </div>
-
-      <div>
-        <div className="card-title" style={{ marginBottom: 14 }}>
-          <span>하나복 통합 업무 앱</span>
-          <span className="badge active">
-            <ShieldCheck size={12} style={{ marginRight: 4 }} />
-            역할 기반 접근 제어 적용
-          </span>
-        </div>
-        <div className="app-grid">
+      <section className="home-tiles-section" aria-label="하나복 바로가기">
+        <div className="brave-tile-row">
           {apps
             .filter(
               (a) =>
@@ -583,36 +558,66 @@ export const InternalPages: React.FC<InternalPagesProps> = ({
             )
             .map((app) => {
               const isOsApp = app.url.startsWith(OS_ORIGIN + "/");
-              const meta = appMetaMap[app.id] ?? {
-                tags: "#하나복앱",
-                sub: "HANABOK APP",
-              };
               return (
-                <div key={app.id} className="hanabok-card">
-                  <div className={`hanabok-card-thumb ${app.id}`}>
-                    <div>
-                      <div className="hanabok-card-thumb-title">
-                        {app.shortName}
-                      </div>
-                      <div className="hanabok-card-thumb-sub">{meta.sub}</div>
-                    </div>
-                    <span className={`badge ${app.status}`}>{app.status}</span>
-                  </div>
-                  <div className="hanabok-card-body">
-                    <div className="hanabok-card-title">{app.name}</div>
-                    <div className="hanabok-card-tags">{meta.tags}</div>
-                    <p className="hanabok-card-desc">{app.description}</p>
-                    <button
-                      type="button"
-                      className="btn-pill-sky"
-                      onClick={() => onNavigate(isOsApp ? app.url : app.internalRoute)}
-                    >
-                      {isOsApp ? "웹앱 열기" : "자세히 보기"}
-                    </button>
-                  </div>
-                </div>
+                <button
+                  key={app.id}
+                  type="button"
+                  className="brave-tile"
+                  onClick={() => onNavigate(isOsApp ? app.url : app.internalRoute)}
+                  title={`${app.name} — ${app.description}`}
+                >
+                  <span className={`brave-tile-icon ${app.id}`}>
+                    {renderAppTileIcon(app.iconKey)}
+                  </span>
+                  <span className="brave-tile-label">{app.shortName}</span>
+                </button>
               );
             })}
+          <button
+            type="button"
+            className="brave-tile"
+            onClick={() => onNavigate("https://www.youtube.com")}
+            title="YouTube 열기"
+          >
+            <span className="brave-tile-icon youtube">
+              <Globe size={24} strokeWidth={1.8} />
+            </span>
+            <span className="brave-tile-label">YouTube</span>
+          </button>
+          <button
+            type="button"
+            className="brave-tile"
+            onClick={() => onNavigate("https://www.naver.com")}
+            title="네이버 열기"
+          >
+            <span className="brave-tile-icon naver">
+              <Compass size={24} strokeWidth={1.8} />
+            </span>
+            <span className="brave-tile-label">네이버</span>
+          </button>
+        </div>
+      </section>
+
+      <div className="home-summary-strip">
+        <div className="summary-chip">
+          <span className="summary-chip-label">등록 교인</span>
+          <strong>{church?.memberCount ?? 0}명</strong>
+        </div>
+        <div className="summary-chip">
+          <span className="summary-chip-label">대기 결재</span>
+          <strong style={{ color: "var(--amber)" }}>
+            {church?.pendingApprovals ?? 0}건
+          </strong>
+        </div>
+        <div className="summary-chip">
+          <span className="summary-chip-label">월간 예산 집행률</span>
+          <strong style={{ color: "var(--teal)" }}>
+            {church?.monthlyBudgetRate ?? 0}%
+          </strong>
+        </div>
+        <div className="summary-chip">
+          <ShieldCheck size={13} color="var(--success)" />
+          <span className="summary-chip-label">외부 웹 격리 활성</span>
         </div>
       </div>
 
@@ -621,7 +626,7 @@ export const InternalPages: React.FC<InternalPagesProps> = ({
           <div className="card-title">
             <span>
               <FileText size={14} style={{ verticalAlign: "-2px", marginRight: 6 }} />
-              최근 문서 ({church?.name})
+              최근 문서
             </span>
           </div>
           {recentDocs.length === 0 ? (
@@ -681,15 +686,6 @@ export const InternalPages: React.FC<InternalPagesProps> = ({
             </div>
           ))}
         </div>
-      </div>
-
-      <div className="card" style={{ display: "flex", alignItems: "center", gap: 10, fontSize: 12.5, color: "var(--text-secondary)" }}>
-        <CheckCircle2 size={16} color="var(--success)" />
-        <span>
-          <strong>외부 웹 격리 테스트:</strong> 상단 주소창에{" "}
-          <code>naver.com</code> 또는 <code>google.com</code>을 입력하면 네이티브
-          Wry/WebView2 자식 뷰로 열리며, Tauri IPC 권한이 완전히 차단됩니다.
-        </span>
       </div>
     </div>
   );

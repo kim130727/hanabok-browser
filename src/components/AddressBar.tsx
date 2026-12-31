@@ -1,8 +1,8 @@
 import React, { useEffect, useState } from "react";
 import {
-  ArrowLeft,
-  ArrowRight,
   Bookmark,
+  ChevronLeft,
+  ChevronRight,
   Download,
   History,
   Home,
@@ -138,7 +138,7 @@ export const AddressBar: React.FC<AddressBarProps> = ({
           title="뒤로"
           aria-label="뒤로"
         >
-          <ArrowLeft size={16} />
+          <ChevronLeft size={17} strokeWidth={1.8} />
         </button>
         <button
           type="button"
@@ -147,7 +147,7 @@ export const AddressBar: React.FC<AddressBarProps> = ({
           title="앞으로"
           aria-label="앞으로"
         >
-          <ArrowRight size={16} />
+          <ChevronRight size={17} strokeWidth={1.8} />
         </button>
         <button
           type="button"
@@ -156,7 +156,7 @@ export const AddressBar: React.FC<AddressBarProps> = ({
           title="새로고침 (Ctrl+R)"
           aria-label="새로고침"
         >
-          <RotateCw size={15} />
+          <RotateCw size={14} strokeWidth={1.8} />
         </button>
         <button
           type="button"
@@ -165,7 +165,7 @@ export const AddressBar: React.FC<AddressBarProps> = ({
           title="하나복 OS 홈"
           aria-label="홈"
         >
-          <Home size={15} />
+          <Home size={14} strokeWidth={1.8} />
         </button>
       </div>
 

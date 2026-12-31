@@ -95,6 +95,7 @@ export default function App() {
   ]);
   const [activeTabId, setActiveTabId] = useState<string>(() => tabs[0].id);
   const [rightPanelOpen, setRightPanelOpen] = useState<boolean>(false);
+  const [isTabFullscreen, setIsTabFullscreen] = useState<boolean>(false);
   const [autoSkip, setAutoSkip] = useState(false);
   const [skipState, setSkipState] = useState("inactive");
   const [statusMessage, setStatusMessage] = useState<string>("준비됨");
@@ -236,6 +237,9 @@ export default function App() {
         });
         setStatusMessage(`다운로드: ${item.fileName} (${item.status})`);
       },
+      onFullscreenChanged: ({ fullscreen }) => {
+        setIsTabFullscreen(fullscreen);
+      },
     }).then((fn) => {
       unlisten = fn;
     });
@@ -274,6 +278,7 @@ export default function App() {
     activeTab?.trustZone,
     store.settings.sidebarCollapsed,
     rightPanelOpen,
+    isTabFullscreen,
     getViewportBounds,
   ]);
 
@@ -496,69 +501,75 @@ export default function App() {
 
   return (
     <div className="browser-shell">
-      <TabBar
-        tabs={tabs}
-        activeTabId={activeTab.id}
-        onSelectTab={handleSelectTab}
-        onCloseTab={handleCloseTab}
-        onNewTab={handleNewTab}
-      />
+      {!isTabFullscreen && (
+        <TabBar
+          tabs={tabs}
+          activeTabId={activeTab.id}
+          onSelectTab={handleSelectTab}
+          onCloseTab={handleCloseTab}
+          onNewTab={handleNewTab}
+        />
+      )}
 
-      <AddressBar
-        activeTab={activeTab}
-        inputRef={addressInputRef}
-        isBookmarked={isCurrentBookmarked}
-        churches={churches}
-        activeChurchId={activeChurchId}
-        user={user}
-        activeRole={activeRole}
-        theme={store.settings.theme}
-        rightPanelOpen={rightPanelOpen}
-        onNavigate={navigateActiveTab}
-        onBack={() => tabAction(activeTab.id, "back").catch(() => {})}
-        onForward={() => tabAction(activeTab.id, "forward").catch(() => {})}
-        onReload={() => {
-          if (isExternalViewportActive) {
-            tabAction(activeTab.id, "reload").catch(() => {});
-          }
-        }}
-        onHome={() => navigateActiveTab("hanabok://home")}
-        onToggleBookmark={handleToggleBookmark}
-        onOpenInternal={(route) => navigateActiveTab(route)}
-        onPrint={() => {
-          if (isExternalViewportActive) {
-            tabAction(activeTab.id, "print").catch(() => {});
-          } else {
-            window.print();
-          }
-        }}
-        onSwitchChurch={handleSwitchChurch}
-        onToggleTheme={() =>
-          updateSettings({
-            ...store.settings,
-            theme: store.settings.theme === "dark" ? "light" : "dark",
-          })
-        }
-        onToggleRightPanel={() => setRightPanelOpen((o) => !o)}
-        onLogout={handleLogout}
-      />
-
-      <div className="workspace-body">
-        <Sidebar
-          collapsed={store.settings.sidebarCollapsed}
-          apps={apps}
+      {!isTabFullscreen && (
+        <AddressBar
+          activeTab={activeTab}
+          inputRef={addressInputRef}
+          isBookmarked={isCurrentBookmarked}
+          churches={churches}
+          activeChurchId={activeChurchId}
+          user={user}
           activeRole={activeRole}
-          currentUrl={activeTab.url}
+          theme={store.settings.theme}
           rightPanelOpen={rightPanelOpen}
-          onToggleCollapse={() =>
+          onNavigate={navigateActiveTab}
+          onBack={() => tabAction(activeTab.id, "back").catch(() => {})}
+          onForward={() => tabAction(activeTab.id, "forward").catch(() => {})}
+          onReload={() => {
+            if (isExternalViewportActive) {
+              tabAction(activeTab.id, "reload").catch(() => {});
+            }
+          }}
+          onHome={() => navigateActiveTab("hanabok://home")}
+          onToggleBookmark={handleToggleBookmark}
+          onOpenInternal={(route) => navigateActiveTab(route)}
+          onPrint={() => {
+            if (isExternalViewportActive) {
+              tabAction(activeTab.id, "print").catch(() => {});
+            } else {
+              window.print();
+            }
+          }}
+          onSwitchChurch={handleSwitchChurch}
+          onToggleTheme={() =>
             updateSettings({
               ...store.settings,
-              sidebarCollapsed: !store.settings.sidebarCollapsed,
+              theme: store.settings.theme === "dark" ? "light" : "dark",
             })
           }
-          onOpenRoute={(route) => navigateActiveTab(route)}
-          onOpenAiPanel={() => setRightPanelOpen(true)}
+          onToggleRightPanel={() => setRightPanelOpen((o) => !o)}
+          onLogout={handleLogout}
         />
+      )}
+
+      <div className="workspace-body">
+        {!isTabFullscreen && (
+          <Sidebar
+            collapsed={store.settings.sidebarCollapsed}
+            apps={apps}
+            activeRole={activeRole}
+            currentUrl={activeTab.url}
+            rightPanelOpen={rightPanelOpen}
+            onToggleCollapse={() =>
+              updateSettings({
+                ...store.settings,
+                sidebarCollapsed: !store.settings.sidebarCollapsed,
+              })
+            }
+            onOpenRoute={(route) => navigateActiveTab(route)}
+            onOpenAiPanel={() => setRightPanelOpen(true)}
+          />
+        )}
 
         <main className="viewport-host" ref={viewportRef}>
           {isExternalViewportActive ? (
@@ -630,7 +641,7 @@ export default function App() {
           )}
         </main>
 
-        {rightPanelOpen && (
+        {!isTabFullscreen && rightPanelOpen && (
           <RightPanel
             autoSkip={autoSkip}
             skipState={skipState}
@@ -643,13 +654,15 @@ export default function App() {
         )}
       </div>
 
-      <footer className="status-bar">
-        <span>{statusMessage}</span>
-        <span>
-          {activeChurch?.name} · {appMeta?.engine ?? "Tauri v2 + Wry"} ·{" "}
-          {tabs.length}개 탭
-        </span>
-      </footer>
+      {!isTabFullscreen && (
+        <footer className="status-bar">
+          <span>{statusMessage}</span>
+          <span>
+            {activeChurch?.name} · {appMeta?.engine ?? "Tauri v2 + Wry"} ·{" "}
+            {tabs.length}개 탭
+          </span>
+        </footer>
+      )}
     </div>
   );
 }
