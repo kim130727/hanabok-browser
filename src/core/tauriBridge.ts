@@ -190,9 +190,13 @@ export async function tabClose(tabId: string): Promise<void> {
   await invoke("tab_close_cmd", { tabId });
 }
 
+export function checkYoutubeSkip(tabId: string): Promise<string> {
+  return invoke<string>("youtube_skip_cmd", { tabId });
+}
+
 export async function tabAction(
   tabId: string,
-  action: "back" | "forward" | "reload" | "print" | "youtube-skip"
+  action: "back" | "forward" | "reload" | "print"
 ): Promise<void> {
   if (!isTauriRuntime()) {
     if (action === "print") window.print();

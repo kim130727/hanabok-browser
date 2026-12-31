@@ -5,7 +5,7 @@ import { chromium } from "playwright-core";
 
 const script = readFileSync(new URL("../src-tauri/src/youtube_skip.js", import.meta.url), "utf8");
 
-test("only click a visible, enabled YouTube skip button once per appearance", async (t) => {
+test("click only visible YouTube skip controls and bound retries", async (t) => {
   const browser = await chromium.launch({ channel: "msedge" });
   t.after(() => browser.close());
   const page = await browser.newPage();
@@ -40,6 +40,45 @@ test("only click a visible, enabled YouTube skip button once per appearance", as
   await check("void 0", 1);
   await check("skip.hidden = true", 1);
   await check("skip.hidden = false", 2);
+  await page.evaluate(() => {
+    document.querySelector("#movie_player").outerHTML = `
+      <div class="html5-video-player ad-interrupting">
+        <div class="video-ads">
+          <button>광고 정보</button>
+          <button id="skip" aria-label="광고 건너뛰기">→</button>
+        </div>
+      </div>`;
+    window.now = 100;
+    performance.now = () => window.now;
+  });
+  assert.equal(await page.evaluate(script), "clicked");
+  await check("window.now += 1000", 3);
+  await check("window.now += 1100", 4);
+  await check("window.now += 3000", 4);
+  assert.equal(await page.evaluate(script), "manual");
+  await check("skip.remove()", 4);
+  assert.equal(await page.evaluate(script), "waiting");
+  await check(`document.querySelector(".video-ads").innerHTML =
+    '<div role="button" class="ytp-skip-ad-button" id="skip">Skip</div>'`, 5);
+  await page.evaluate(() => {
+    const player = document.querySelector(".html5-video-player");
+    const button = document.getElementById("skip");
+    button.innerHTML = '<span style="display:block">Skip ad</span>';
+    const text = button.firstChild;
+    let pressed = false;
+    text.onmousedown = () => { pressed = true; };
+    text.onmouseup = () => {
+      if (pressed) {
+        player.classList.remove("ad-interrupting");
+        button.remove();
+      }
+    };
+    window.now += 2100;
+  });
+  assert.equal(await page.evaluate(script), "retry");
+  assert.equal(await page.evaluate(script), "ended");
+  await check("window.now += 4000", 5);
+  assert.equal(await page.evaluate(script), "ready");
   await page.goto("https://www.youtube.com.example.org/");
   await check("void 0", 0);
 });

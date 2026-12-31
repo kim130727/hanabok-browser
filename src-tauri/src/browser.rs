@@ -283,21 +283,36 @@ pub fn close_tab(app: &AppHandle, tab_id: &str) -> Result<(), String> {
     Ok(())
 }
 
-pub fn eval_tab_action(app: &AppHandle, tab_id: &str, action: &str) -> Result<(), String> {
-    // React can select a tab before its native webview has been created.
-    if action == "youtube-skip" {
+#[tauri::command]
+pub async fn youtube_skip_cmd(app: AppHandle, tab_id: String) -> Result<String, String> {
+    {
         let state = app.state::<BrowserEngineState>();
         let visible = state.visible_tab_id.lock().map_err(|e| e.to_string())?;
-        if visible.as_deref() != Some(tab_id) {
-            return Ok(());
+        if visible.as_deref() != Some(tab_id.as_str()) {
+            return Ok("inactive".into());
         }
     }
+    let Some(wv) = app.get_webview(&webview_label(&tab_id)) else {
+        return Ok("inactive".into());
+    };
+    let url = wv.url().map_err(|e| e.to_string())?;
+    if url.scheme() != "https" || !matches!(url.host_str(), Some("www.youtube.com" | "youtube.com")) {
+        return Ok("outside".into());
+    }
+    let (tx, mut rx) = tauri::async_runtime::channel(1);
+    wv.eval_with_callback(include_str!("youtube_skip.js"), move |json| {
+        let result = serde_json::from_str::<String>(&json).unwrap_or_else(|_| "error".into());
+        let _ = tx.try_send(result);
+    }).map_err(|e| e.to_string())?;
+    Ok(rx.recv().await.unwrap_or_else(|| "error".into()))
+}
+
+pub fn eval_tab_action(app: &AppHandle, tab_id: &str, action: &str) -> Result<(), String> {
     let label = webview_label(tab_id);
     let wv = app
         .get_webview(&label)
         .ok_or_else(|| "활성 웹뷰가 없습니다.".to_string())?;
     let script = match action {
-        "youtube-skip" => include_str!("youtube_skip.js"),
         "back" => "window.history.back();",
         "forward" => "window.history.forward();",
         "reload" => "window.location.reload();",

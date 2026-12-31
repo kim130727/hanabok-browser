@@ -25,6 +25,7 @@ import {
   clearSensitiveSession,
   getAppMeta,
   isTauriRuntime,
+  checkYoutubeSkip,
   loadStore,
   logError,
   normalizeUrl,
@@ -95,6 +96,7 @@ export default function App() {
   const [activeTabId, setActiveTabId] = useState<string>(() => tabs[0].id);
   const [rightPanelOpen, setRightPanelOpen] = useState<boolean>(false);
   const [autoSkip, setAutoSkip] = useState(false);
+  const [skipState, setSkipState] = useState("inactive");
   const [statusMessage, setStatusMessage] = useState<string>("준비됨");
 
   const viewportRef = useRef<HTMLDivElement>(null);
@@ -108,28 +110,29 @@ export default function App() {
   const activeChurchId = store.settings.activeChurchId;
 
   useEffect(() => {
-    if (
-      !autoSkip ||
-      !isTauriRuntime() ||
-      !/^https:\/\/(www\.)?youtube\.com\//i.test(activeTab.url)
-    ) return;
-
+    setSkipState("outside");
+    if (!autoSkip || !isTauriRuntime() || activeTab.trustZone !== "external_web") return;
+    let stopped = false;
     let pending = false;
-    const timer = window.setInterval(async () => {
+    const check = async () => {
       if (pending || document.hidden) return;
       pending = true;
       try {
-        await tabAction(activeTab.id, "youtube-skip");
-      } catch (error) {
-        console.warn("YouTube 자동 건너뛰기 중지", error);
-        setStatusMessage("탭 연결 오류로 YouTube 자동 건너뛰기를 껐습니다.");
-        setAutoSkip(false);
+        const result = await checkYoutubeSkip(activeTab.id);
+        if (!stopped) setSkipState(result);
+      } catch {
+        if (!stopped) setSkipState("error");
       } finally {
         pending = false;
       }
-    }, 750);
-    return () => window.clearInterval(timer);
-  }, [autoSkip, activeTab.id, activeTab.url]);
+    };
+    void check();
+    const timer = window.setInterval(check, 750);
+    return () => {
+      stopped = true;
+      window.clearInterval(timer);
+    };
+  }, [autoSkip, activeTab.id, activeTab.url, activeTab.trustZone]);
 
   const apps = useMemo(
     () => registry.map(app => ({
@@ -630,6 +633,7 @@ export default function App() {
         {rightPanelOpen && (
           <RightPanel
             autoSkip={autoSkip}
+            skipState={skipState}
             onAutoSkipChange={setAutoSkip}
             church={activeChurch}
             trustZone={activeTab.trustZone}

@@ -211,6 +211,7 @@ pub fn run() {
             tab_hide_all_cmd,
             tab_close_cmd,
             tab_action_cmd,
+            browser::youtube_skip_cmd,
             load_store_cmd,
             save_settings_cmd,
             add_bookmark_cmd,
