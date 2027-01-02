@@ -227,6 +227,22 @@ export async function resumeYoutubeVideo(tabId: string): Promise<boolean> {
   return invoke<boolean>("resume_youtube_video_cmd", { tabId });
 }
 
+export async function setAdblockEnabled(
+  enabled: boolean,
+  tabId?: string
+): Promise<boolean> {
+  if (!isTauriRuntime()) return enabled;
+  return invoke<boolean>("set_adblock_enabled_cmd", {
+    enabled,
+    tabId: tabId ?? null,
+  });
+}
+
+export async function getAdblockEnabled(): Promise<boolean> {
+  if (!isTauriRuntime()) return true;
+  return invoke<boolean>("get_adblock_enabled_cmd");
+}
+
 export async function tabAction(
   tabId: string,
   action: "back" | "forward" | "reload" | "print"
@@ -384,6 +400,7 @@ export async function subscribeBrowserEvents(handlers: {
   onTitleChanged: (payload: { tabId: string; title: string }) => void;
   onDownloadUpdated: (payload: DownloadItem) => void;
   onFullscreenChanged?: (payload: { tabId: string; fullscreen: boolean }) => void;
+  onShieldUpdated?: (payload: { tabId: string; blockedCount: number }) => void;
 }): Promise<UnlistenFn> {
   if (!isTauriRuntime()) {
     return () => {};
@@ -404,10 +421,15 @@ export async function subscribeBrowserEvents(handlers: {
     "tab-fullscreen-changed",
     (e) => handlers.onFullscreenChanged?.(e.payload)
   );
+  const un5 = await listen<{ tabId: string; blockedCount: number }>(
+    "tab-shield-updated",
+    (e) => handlers.onShieldUpdated?.(e.payload)
+  );
   return () => {
     un1();
     un2();
     un3();
     un4();
+    un5();
   };
 }

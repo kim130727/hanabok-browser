@@ -173,6 +173,9 @@ async fn clear_sensitive_session_cmd(app: AppHandle, storage: State<'_, StorageS
     if let Ok(mut vis) = engine.visible_tab_id.lock() {
         *vis = None;
     }
+    if let Ok(mut counts) = engine.blocked_counts.lock() {
+        counts.clear();
+    }
 
     let mut store = storage.store.lock().map_err(|e| e.to_string())?;
     if store.settings.shared_pc_mode {
@@ -214,6 +217,8 @@ pub fn run() {
             browser::youtube_skip_cmd,
             browser::open_in_freetube_cmd,
             browser::resume_youtube_video_cmd,
+            browser::set_adblock_enabled_cmd,
+            browser::get_adblock_enabled_cmd,
             load_store_cmd,
             save_settings_cmd,
             add_bookmark_cmd,

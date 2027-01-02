@@ -24,6 +24,7 @@ import {
   addBookmark,
   clearHistory,
   clearSensitiveSession,
+  getAdblockEnabled,
   getAppMeta,
   isTauriRuntime,
   checkYoutubeSkip,
@@ -35,6 +36,7 @@ import {
   removeBookmark,
   resumeYoutubeVideo,
   saveSettings,
+  setAdblockEnabled,
   subscribeBrowserEvents,
   tabAction,
   tabClose,
@@ -99,6 +101,8 @@ export default function App() {
   const [activeTabId, setActiveTabId] = useState<string>(() => tabs[0].id);
   const [rightPanelOpen, setRightPanelOpen] = useState<boolean>(false);
   const [shieldOpen, setShieldOpen] = useState<boolean>(false);
+  const [adblockEnabled, setAdblockEnabledState] = useState<boolean>(true);
+  const [blockedCounts, setBlockedCounts] = useState<Record<string, number>>({});
   const [freetubeLaunching, setFreetubeLaunching] = useState<boolean>(false);
   const [shieldFeedback, setShieldFeedback] =
     useState<ShieldLaunchFeedback | null>(null);
@@ -173,13 +177,14 @@ export default function App() {
   useEffect(() => {
     let mounted = true;
     (async () => {
-      const [loadedStore, currentUser, churchList, appList, meta] =
+      const [loadedStore, currentUser, churchList, appList, meta, adblockOn] =
         await Promise.all([
           loadStore(),
           dataProvider.getCurrentUser(),
           dataProvider.getChurches(),
           dataProvider.getAppRegistry(),
           getAppMeta(),
+          getAdblockEnabled(),
         ]);
       if (!mounted) return;
       setStore(loadedStore);
@@ -187,6 +192,7 @@ export default function App() {
       setChurches(churchList);
       setApps(appList);
       setAppMeta(meta);
+      setAdblockEnabledState(adblockOn);
     })();
     return () => {
       mounted = false;
@@ -248,6 +254,11 @@ export default function App() {
       },
       onFullscreenChanged: ({ fullscreen }) => {
         setIsTabFullscreen(fullscreen);
+      },
+      onShieldUpdated: ({ tabId, blockedCount }) => {
+        setBlockedCounts((prev) =>
+          prev[tabId] === blockedCount ? prev : { ...prev, [tabId]: blockedCount }
+        );
       },
     }).then((fn) => {
       unlisten = fn;
@@ -598,11 +609,32 @@ export default function App() {
     }
   }, []);
 
+  const handleAdblockChange = useCallback(
+    async (enabled: boolean) => {
+      setAdblockEnabledState(enabled);
+      try {
+        await setAdblockEnabled(
+          enabled,
+          activeTab?.trustZone === "external_web" ? activeTab.id : undefined
+        );
+        setStatusMessage(
+          enabled
+            ? "Hanabok Shield 광고 차단을 켰습니다."
+            : "Hanabok Shield 광고 차단을 껐습니다."
+        );
+      } catch {
+        setStatusMessage("광고 차단 설정 변경 중 오류가 발생했습니다.");
+      }
+    },
+    [activeTab?.id, activeTab?.trustZone]
+  );
+
   const handleLogout = async () => {
     await clearSensitiveSession();
     setAutoSkip(false);
     setSkipState("inactive");
     setShieldFeedback(null);
+    setBlockedCounts({});
     setShieldOpen(false);
     const freshTab = createInitialTab(activeChurchId);
     setTabs([freshTab]);
@@ -642,7 +674,7 @@ export default function App() {
           theme={store.settings.theme}
           rightPanelOpen={rightPanelOpen}
           shieldOpen={shieldOpen}
-          shieldActive={autoSkip}
+          shieldActive={adblockEnabled || autoSkip}
           onNavigate={navigateActiveTab}
           onBack={() => tabAction(activeTab.id, "back").catch(() => {})}
           onForward={() => tabAction(activeTab.id, "forward").catch(() => {})}
@@ -768,11 +800,14 @@ export default function App() {
         {!isTabFullscreen && shieldOpen && (
           <ShieldPanel
             activeTab={activeTab}
+            adblockEnabled={adblockEnabled}
+            blockedCount={blockedCounts[activeTab.id] ?? 0}
             autoSkip={autoSkip}
             skipState={skipState}
             sharedPcMode={store.settings.sharedPcMode}
             launching={freetubeLaunching}
             feedback={shieldFeedback}
+            onAdblockChange={handleAdblockChange}
             onAutoSkipChange={setAutoSkip}
             onOpenInFreetube={handleOpenInFreetube}
             onResumeOriginal={handleResumeOriginalVideo}

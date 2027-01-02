@@ -27,11 +27,14 @@ export interface ShieldLaunchFeedback {
 
 interface ShieldPanelProps {
   activeTab: BrowserTab;
+  adblockEnabled: boolean;
+  blockedCount: number;
   autoSkip: boolean;
   skipState: string;
   sharedPcMode: boolean;
   launching: boolean;
   feedback: ShieldLaunchFeedback | null;
+  onAdblockChange: (enabled: boolean) => void;
   onAutoSkipChange: (enabled: boolean) => void;
   onOpenInFreetube: () => void;
   onResumeOriginal: () => void;
@@ -43,11 +46,14 @@ interface ShieldPanelProps {
 
 export const ShieldPanel: React.FC<ShieldPanelProps> = ({
   activeTab,
+  adblockEnabled,
+  blockedCount,
   autoSkip,
   skipState,
   sharedPcMode,
   launching,
   feedback,
+  onAdblockChange,
   onAutoSkipChange,
   onOpenInFreetube,
   onResumeOriginal,
@@ -135,6 +141,33 @@ export const ShieldPanel: React.FC<ShieldPanelProps> = ({
       </div>
 
       <div className="right-panel-body">
+        <section className="shield-section" aria-label="내장 광고 차단">
+          <div className="shield-section-label">브라우저 내장 차단</div>
+          <div className="shield-toggle-row">
+            <div className="shield-toggle-info">
+              <div className="shield-toggle-title">광고·추적 요청 차단</div>
+              <div className="shield-toggle-desc">
+                외부 웹과 YouTube의 광고 요청·배너를 차단합니다. 재생에 문제가 생기면 끄고 다시 시도하세요.
+              </div>
+            </div>
+            <button
+              type="button"
+              role="switch"
+              aria-checked={adblockEnabled}
+              aria-label="광고·추적 요청 차단"
+              className={`shield-switch ${adblockEnabled ? "on" : ""}`}
+              onClick={() => onAdblockChange(!adblockEnabled)}
+            >
+              {adblockEnabled ? "켜짐" : "꺼짐"}
+            </button>
+          </div>
+          {activeTab.trustZone === "external_web" && (
+            <div className="shield-skip-status" role="status">
+              이 탭에서 차단된 네트워크 요청: {blockedCount}건
+            </div>
+          )}
+        </section>
+
         <section className="shield-section" aria-label="외부 앱에서 시청">
           <button
             type="button"

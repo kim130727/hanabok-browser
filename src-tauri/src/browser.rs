@@ -2,7 +2,7 @@ use crate::security::{classify_url, TrustZone};
 use crate::storage::{DownloadItem, StorageState};
 use chrono::Utc;
 use serde::{Deserialize, Serialize};
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 use std::path::PathBuf;
 use std::process::Command;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -44,12 +44,21 @@ pub struct TabFullscreenPayload {
     pub fullscreen: bool,
 }
 
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct TabShieldPayload {
+    pub tab_id: String,
+    pub blocked_count: u32,
+}
+
 pub struct BrowserEngineState {
     pub active_webviews: Mutex<HashSet<String>>,
     pub visible_tab_id: Mutex<Option<String>>,
     pub fullscreen_tab_id: Mutex<Option<String>>,
     pub window_was_fullscreen: Mutex<bool>,
     pub freetube_launch_in_progress: AtomicBool,
+    pub adblock_enabled: AtomicBool,
+    pub blocked_counts: Mutex<HashMap<String, u32>>,
 }
 
 impl Default for BrowserEngineState {
@@ -60,6 +69,8 @@ impl Default for BrowserEngineState {
             fullscreen_tab_id: Mutex::new(None),
             window_was_fullscreen: Mutex::new(false),
             freetube_launch_in_progress: AtomicBool::new(false),
+            adblock_enabled: AtomicBool::new(true),
+            blocked_counts: Mutex::new(HashMap::new()),
         }
     }
 }
@@ -165,6 +176,185 @@ fn attach_fullscreen_listener(app: AppHandle, tab_id: String, child: &tauri::Web
 #[cfg(not(target_os = "windows"))]
 fn attach_fullscreen_listener(_app: AppHandle, _tab_id: String, _child: &tauri::Webview) {}
 
+const AD_BLOCK_DOMAINS: &[&str] = &[
+    "doubleclick.net",
+    "googlesyndication.com",
+    "googleadservices.com",
+    "adservice.google.com",
+    "adservice.google.co.kr",
+    "adnxs.com",
+    "adsrvr.org",
+    "criteo.com",
+    "criteo.net",
+    "taboola.com",
+    "outbrain.com",
+    "amazon-adsystem.com",
+    "siape.veta.naver.com",
+    "gfp.veta.naver.com",
+    "adcr.naver.com",
+];
+
+fn host_matches_domain(host: &str, domain: &str) -> bool {
+    host == domain
+        || (host.len() > domain.len()
+            && host.ends_with(domain)
+            && host.as_bytes()[host.len() - domain.len() - 1] == b'.')
+}
+
+pub fn should_block_ad_request(request_url: &str, page_trust_zone: &TrustZone) -> bool {
+    if *page_trust_zone != TrustZone::ExternalWeb {
+        return false;
+    }
+    let Ok(parsed) = Url::parse(request_url) else {
+        return false;
+    };
+    if !matches!(parsed.scheme(), "http" | "https") {
+        return false;
+    }
+    let Some(host_raw) = parsed.host_str() else {
+        return false;
+    };
+    let host = host_raw.to_ascii_lowercase();
+    let path = parsed.path();
+    let query = parsed.query().unwrap_or("");
+
+    if AD_BLOCK_DOMAINS
+        .iter()
+        .any(|domain| host_matches_domain(&host, domain))
+    {
+        return true;
+    }
+
+    if host == "t1.daumcdn.net" && (path.starts_with("/adfit") || path.starts_with("/kas/")) {
+        return true;
+    }
+
+    if matches!(host.as_str(), "youtube.com" | "www.youtube.com") {
+        if path.starts_with("/pagead/")
+            || path.starts_with("/ptracking")
+            || path.starts_with("/api/stats/ads")
+            || path.starts_with("/get_midroll_info")
+            || path.starts_with("/youtubei/v1/log_event")
+        {
+            return true;
+        }
+        if path == "/api/stats/qoe" && query.contains("adformat=") {
+            return true;
+        }
+    }
+
+    if host_matches_domain(&host, "googlevideo.com")
+        && path.starts_with("/videoplayback")
+        && (query.contains("oad=") || query.contains("adformat=") || query.contains("ctier=L"))
+    {
+        return true;
+    }
+
+    false
+}
+
+#[cfg(target_os = "windows")]
+fn attach_adblock_listener(app: AppHandle, tab_id: String, child: &tauri::Webview) {
+    use webview2_com::Microsoft::Web::WebView2::Win32::{
+        ICoreWebView2_2, COREWEBVIEW2_WEB_RESOURCE_CONTEXT_ALL,
+        COREWEBVIEW2_WEB_RESOURCE_CONTEXT_DOCUMENT,
+    };
+    use webview2_com::{take_pwstr, WebResourceRequestedEventHandler};
+    use windows_core::{Interface, HSTRING, PWSTR};
+
+    let _ = child.with_webview(move |platform_webview| {
+        let Ok(core_webview) = (unsafe { platform_webview.controller().CoreWebView2() }) else {
+            return;
+        };
+        let _ = unsafe {
+            core_webview.AddWebResourceRequestedFilter(
+                &HSTRING::from("*"),
+                COREWEBVIEW2_WEB_RESOURCE_CONTEXT_ALL,
+            )
+        };
+
+        let app_req = app.clone();
+        let tab_id_req = tab_id.clone();
+        let handler = WebResourceRequestedEventHandler::create(Box::new(move |sender, args| {
+            let state = app_req.state::<BrowserEngineState>();
+            if !state.adblock_enabled.load(Ordering::SeqCst) {
+                return Ok(());
+            }
+            let (Some(wv2), Some(req_args)) = (sender, args) else {
+                return Ok(());
+            };
+
+            let mut context = COREWEBVIEW2_WEB_RESOURCE_CONTEXT_ALL;
+            if unsafe { req_args.ResourceContext(&mut context) }.is_ok()
+                && context == COREWEBVIEW2_WEB_RESOURCE_CONTEXT_DOCUMENT
+            {
+                return Ok(());
+            }
+
+            let mut source_pwstr = PWSTR::null();
+            if unsafe { wv2.Source(&mut source_pwstr) }.is_ok() {
+                let source_url = take_pwstr(source_pwstr);
+                if classify_url(&source_url) != TrustZone::ExternalWeb {
+                    return Ok(());
+                }
+            }
+
+            let Ok(request) = (unsafe { req_args.Request() }) else {
+                return Ok(());
+            };
+            let mut uri_pwstr = PWSTR::null();
+            if unsafe { request.Uri(&mut uri_pwstr) }.is_err() {
+                return Ok(());
+            }
+            let uri = take_pwstr(uri_pwstr);
+
+            if !should_block_ad_request(&uri, &TrustZone::ExternalWeb) {
+                return Ok(());
+            }
+
+            let Ok(wv2_2) = wv2.cast::<ICoreWebView2_2>() else {
+                return Ok(());
+            };
+            let Ok(env) = (unsafe { wv2_2.Environment() }) else {
+                return Ok(());
+            };
+            let Ok(response) = (unsafe {
+                env.CreateWebResourceResponse(
+                    None,
+                    403,
+                    &HSTRING::from("Blocked"),
+                    &HSTRING::from(""),
+                )
+            }) else {
+                return Ok(());
+            };
+            if unsafe { req_args.SetResponse(&response) }.is_ok() {
+                let count = if let Ok(mut map) = state.blocked_counts.lock() {
+                    let entry = map.entry(tab_id_req.clone()).or_insert(0);
+                    *entry = entry.saturating_add(1);
+                    *entry
+                } else {
+                    0
+                };
+                let _ = app_req.emit(
+                    "tab-shield-updated",
+                    TabShieldPayload {
+                        tab_id: tab_id_req.clone(),
+                        blocked_count: count,
+                    },
+                );
+            }
+            Ok(())
+        }));
+
+        let mut token = 0i64;
+        let _ = unsafe { core_webview.add_WebResourceRequested(&handler, &mut token) };
+    });
+}
+
+#[cfg(not(target_os = "windows"))]
+fn attach_adblock_listener(_app: AppHandle, _tab_id: String, _child: &tauri::Webview) {}
+
 fn webview_label(tab_id: &str) -> String {
     format!("tab-{tab_id}")
 }
@@ -240,12 +430,24 @@ pub fn open_or_navigate_tab(
         // External web content therefore has ZERO access to Tauri IPC commands.
         // Note: Do NOT call .auto_resize() because React ResizeObserver syncs exact viewport bounds.
         let builder = WebviewBuilder::new(&label, WebviewUrl::External(parsed))
+            .initialization_script(include_str!("youtube_adblock.js"))
             .on_navigation(move |url| {
                 let url_str = url.as_str();
                 let zone = classify_url(url_str);
                 if zone == TrustZone::Blocked {
                     return false;
                 }
+                let state = app_nav.state::<BrowserEngineState>();
+                if let Ok(mut map) = state.blocked_counts.lock() {
+                    map.insert(tab_id_nav.clone(), 0);
+                }
+                let _ = app_nav.emit(
+                    "tab-shield-updated",
+                    TabShieldPayload {
+                        tab_id: tab_id_nav.clone(),
+                        blocked_count: 0,
+                    },
+                );
                 let _ = app_nav.emit(
                     "tab-navigated",
                     TabNavigatedPayload {
@@ -329,6 +531,7 @@ pub fn open_or_navigate_tab(
             )
             .map_err(|e| format!("웹뷰 생성 실패: {e}"))?;
         attach_fullscreen_listener(app.clone(), tab_id.to_string(), &child);
+        attach_adblock_listener(app.clone(), tab_id.to_string(), &child);
         let _ = child.show();
         let _ = child.set_focus();
 
@@ -398,6 +601,9 @@ pub fn close_tab(app: &AppHandle, tab_id: &str) -> Result<(), String> {
         if vis.as_deref() == Some(tab_id) {
             *vis = None;
         }
+    }
+    if let Ok(mut map) = state.blocked_counts.lock() {
+        map.remove(tab_id);
     }
     exit_fullscreen_if_needed(app, Some(tab_id));
     Ok(())
@@ -807,9 +1013,86 @@ pub async fn resume_youtube_video_cmd(app: AppHandle, tab_id: String) -> Result<
     Ok(rx.recv().await.unwrap_or(false))
 }
 
+#[tauri::command]
+pub async fn set_adblock_enabled_cmd(
+    app: AppHandle,
+    enabled: bool,
+    tab_id: Option<String>,
+) -> Result<bool, String> {
+    let state = app.state::<BrowserEngineState>();
+    state.adblock_enabled.store(enabled, Ordering::SeqCst);
+
+    let script = if enabled {
+        "try { sessionStorage.removeItem('__hanabok_shield_disabled'); } catch {} window.__hanabokShieldEnabled = true;"
+    } else {
+        "try { sessionStorage.setItem('__hanabok_shield_disabled', '1'); } catch {} window.__hanabokShieldEnabled = false;"
+    };
+
+    let labels: Vec<String> = {
+        let set = state.active_webviews.lock().map_err(|e| e.to_string())?;
+        set.iter().cloned().collect()
+    };
+    for label in labels {
+        if let Some(wv) = app.get_webview(&label) {
+            let _ = wv.eval(script);
+        }
+    }
+
+    if let Some(tid) = tab_id {
+        if let Some(wv) = app.get_webview(&webview_label(&tid)) {
+            if let Ok(url) = wv.url() {
+                if classify_url(url.as_str()) == TrustZone::ExternalWeb {
+                    let _ = wv.eval("window.location.reload();");
+                }
+            }
+        }
+    }
+
+    Ok(enabled)
+}
+
+#[tauri::command]
+pub fn get_adblock_enabled_cmd(app: AppHandle) -> bool {
+    let state = app.state::<BrowserEngineState>();
+    state.adblock_enabled.load(Ordering::SeqCst)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn blocks_ad_and_youtube_ad_requests_only_on_external_web() {
+        assert!(should_block_ad_request(
+            "https://googleads.g.doubleclick.net/pagead/ads?client=ca-pub-123",
+            &TrustZone::ExternalWeb
+        ));
+        assert!(should_block_ad_request(
+            "https://www.youtube.com/pagead/adview?ai=123",
+            &TrustZone::ExternalWeb
+        ));
+        assert!(should_block_ad_request(
+            "https://www.youtube.com/api/stats/ads?foo=1",
+            &TrustZone::ExternalWeb
+        ));
+        assert!(should_block_ad_request(
+            "https://rr1---sn-123.googlevideo.com/videoplayback?expire=1&oad=1",
+            &TrustZone::ExternalWeb
+        ));
+        assert!(!should_block_ad_request(
+            "https://rr1---sn-123.googlevideo.com/videoplayback?expire=1&itag=248",
+            &TrustZone::ExternalWeb
+        ));
+        assert!(!should_block_ad_request(
+            "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+            &TrustZone::ExternalWeb
+        ));
+        // Never block requests inside trusted Hanabok apps
+        assert!(!should_block_ad_request(
+            "https://googleads.g.doubleclick.net/pagead/ads",
+            &TrustZone::TrustedApp
+        ));
+    }
 
     #[test]
     fn extracts_valid_youtube_watch_video_id_and_strips_extra_params() {

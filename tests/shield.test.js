@@ -120,3 +120,65 @@ test("Hanabok Shield UI flow, keyboard focus return, and watch URL gating", asyn
   await omnibox.press("Enter");
   assert.equal(await shieldPanel.getByText("영상을 먼저 열어 주세요.").isVisible(), true);
 });
+
+test("youtube_adblock.js prunes YouTube player ad fields and hides ad elements", async (t) => {
+  const adblockScript = readFileSync(
+    new URL("../src-tauri/src/youtube_adblock.js", import.meta.url),
+    "utf8"
+  );
+  const browser = await chromium.launch({ channel: "msedge" });
+  t.after(() => browser.close());
+  const page = await browser.newPage();
+
+  await page.addInitScript(adblockScript);
+  await page.route("**/*", (route) =>
+    route.fulfill({
+      contentType: "text/html",
+      body: `<!doctype html>
+        <html>
+          <body>
+            <div id="masthead-ad">Banner Ad</div>
+            <ytd-ad-slot-renderer id="slot-ad">Feed Ad</ytd-ad-slot-renderer>
+            <div id="movie_player"></div>
+            <script>
+              window.ytInitialPlayerResponse = {
+                videoDetails: { videoId: "dQw4w9WgXcQ" },
+                adPlacements: [{ adPlacementRenderer: {} }],
+                playerAds: [{ playerLegacyDesktopWatchAdsRenderer: {} }],
+                adSlots: [{ adSlotRenderer: {} }],
+                adBreakHeartbeatParams: "secret"
+              };
+              window.parsedPayload = JSON.parse(JSON.stringify({
+                adPlacements: [{ id: 1 }],
+                playerAds: [{ id: 2 }],
+                videoDetails: { title: "Clean Video" }
+              }));
+            </script>
+          </body>
+        </html>`,
+    })
+  );
+
+  await page.goto("https://www.youtube.com/watch?v=dQw4w9WgXcQ");
+  const result = await page.evaluate(() => ({
+    initialAds: window.ytInitialPlayerResponse.adPlacements.length,
+    initialPlayerAds: window.ytInitialPlayerResponse.playerAds.length,
+    initialAdSlots: window.ytInitialPlayerResponse.adSlots.length,
+    hasHeartbeat: "adBreakHeartbeatParams" in window.ytInitialPlayerResponse,
+    videoId: window.ytInitialPlayerResponse.videoDetails.videoId,
+    parsedAds: window.parsedPayload.adPlacements.length,
+    parsedTitle: window.parsedPayload.videoDetails.title,
+    bannerDisplay: getComputedStyle(document.getElementById("masthead-ad")).display,
+    slotDisplay: getComputedStyle(document.getElementById("slot-ad")).display,
+  }));
+
+  assert.equal(result.initialAds, 0);
+  assert.equal(result.initialPlayerAds, 0);
+  assert.equal(result.initialAdSlots, 0);
+  assert.equal(result.hasHeartbeat, false);
+  assert.equal(result.videoId, "dQw4w9WgXcQ");
+  assert.equal(result.parsedAds, 0);
+  assert.equal(result.parsedTitle, "Clean Video");
+  assert.equal(result.bannerDisplay, "none");
+  assert.equal(result.slotDisplay, "none");
+});
