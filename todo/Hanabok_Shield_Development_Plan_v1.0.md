@@ -1,7 +1,7 @@
 # 하나복 브라우저 광고 차단 및 YouTube 시청 환경 개선 기획안 v1.0
 
 - 작성일 2027-01-02
-- 상태 기획 초안 · 외부 앱 연동 및 네트워크 필터링 검증 전
+- 상태 1단계 및 내장 광고 차단 1차 구현 완료 · 실환경 YouTube/FreeTube 검증 진행 중
 - 대상 하나복 브라우저 개발팀 및 서비스 운영자
 - 최초 적용 환경 Windows 데스크톱 · Tauri v2 / Wry / WebView2 / React / Rust
 - 관련 문서 [하나복 브라우저 및 웹 OS 통합 개발 기획안](./Hanabok_Browser_OS_Development_Plan_v1.0.md)
@@ -119,3 +119,28 @@ Hanabok Shield                     youtube.com
 | 앱 재시작 및 공유 PC 로그아웃 | 자동 건너뛰기 꺼짐, 공유 PC의 임시 설정과 통계 초기화 |
 
 검증 기록에는 Windows, WebView2, FreeTube 버전과 시나리오별 성공 여부를 남긴다. 재생 성공과 광고 노출 여부는 별도로 관찰한다. 소수 영상에서 광고가 보이지 않았다는 결과를 전체 영상에 대한 보장으로 사용하지 않는다.
+
+## 7. 구현 현황 (2027-01-02)
+
+### 완료 항목
+
+- **Hanabok Shield UI 및 접근성** ([ShieldPanel.tsx](../src/components/ShieldPanel.tsx), [AddressBar.tsx](../src/components/AddressBar.tsx))
+  - 주소창 방패 버튼, `Esc` 닫기 및 포커스 복귀, WebView2 자식 뷰와 겹치지 않는 우측 레이아웃 패널 적용.
+  - AI 패널([RightPanel.tsx](../src/components/RightPanel.tsx))과 Shield 패널이 [App.tsx](../src/App.tsx)의 단일 `autoSkip` / `skipState` 상태를 공유하며, 공유 PC 로그아웃 시 임시 상태와 카운터를 초기화한다.
+- **FreeTube 연동 및 URL 검증** ([browser.rs](../src-tauri/src/browser.rs), [youtubeUrl.ts](../src/core/youtubeUrl.ts))
+  - `open_in_freetube_cmd`: HTTPS `youtube.com` / `www.youtube.com`의 `/watch` 및 단일 11자 `v` 파라미터만 허용하고, 셸 조합 없이 표준 설치 경로의 `FreeTube.exe`를 직접 실행한다.
+  - 연속 클릭 방지(`AtomicBool`), 공유 PC 모드 차단, 원본 탭 유지·일시정지 및 `resume_youtube_video_cmd` 재생 재개, 미설치 시 공식 페이지 안내 및 영상 링크 복사를 구현했다.
+  - Shield 진단 로그에는 기능명과 결과 코드(`open_in_freetube:<status>`)만 기록한다.
+- **브라우저 내장 광고·추적 차단 1차** ([browser.rs](../src-tauri/src/browser.rs), [youtube_adblock.js](../src-tauri/src/youtube_adblock.js))
+  - 외부 웹 탭 전용 WebView2 `WebResourceRequested` 네트워크 차단(하나복 업무 앱 제외, 오류 시 요청 허용)과 탭별 차단 요청 카운터를 구현했다.
+  - YouTube `document_start` 광고 필드 제거(`ytInitialPlayerResponse`, `ytInitialData`, `/youtubei/v1/player`), 배너 CSS 숨김, 잔여 광고 음소거·스킵 처리를 기존 [youtube_skip.js](../src-tauri/src/youtube_skip.js)와 분리하여 구현했다.
+  - Shield 패널의 ‘광고·추적 요청 차단’ 토글로 언제든 끄고 원래 탭으로 복귀할 수 있다.
+- **테스트 및 Portable 빌드**
+  - `npm test` ([youtube-skip.test.js](../tests/youtube-skip.test.js), [shield.test.js](../tests/shield.test.js)) 4/4 통과, `cargo test` 5/5 통과.
+  - `npm run tauri:build`로 `Hanabok-Browser-v8-Adblock-Portable.exe` 생성 확인.
+
+### 남은 작업
+
+- Windows 실환경에서 FreeTube 설치판 종료·실행 중 공개 영상 5개 열기 검증 기록 작성(0단계).
+- 2단계: 집중 모드(쇼츠·추천 영상·댓글 숨기기) 및 선택형 SponsorBlock 연동.
+- 3단계: `adblock-rust` 필터 목록 자동 갱신 및 사이트별 예외 관리 고도화.

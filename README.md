@@ -6,7 +6,11 @@
 
 ## 주요 구현 기능
 
-- **YouTube 광고 자동 건너뛰기** · 데스크톱의 AI 패널에서 켜면 현재 탭의 YouTube 플레이어에서 활성화된 건너뛰기 버튼을 한 번 누릅니다. 패널을 닫아도 유지되며 앱을 재시작하면 꺼집니다. 광고 횟수는 조절하지 않습니다. [YouTube 약관](https://www.youtube.com/static?template=terms&gl=KR)은 자동화된 접근을 제한하므로 사용에 유의하세요.
+- **Hanabok Shield (내장 광고 차단 · FreeTube 연동 · YouTube 자동 건너뛰기)**
+  - 주소창 방패 버튼으로 `Hanabok Shield` 패널을 열고 닫을 수 있으며, `Esc`로 닫을 때 방패 버튼으로 포커스가 복귀됩니다.
+  - **브라우저 내장 광고·추적 차단**: 외부 웹 탭에서만 동작(하나복 업무 앱 제외)하는 WebView2 `WebResourceRequested` 네트워크 필터와 YouTube `document_start` 광고 제거 스크립트(`src-tauri/src/youtube_adblock.js`)를 제공합니다. 탭별 차단된 네트워크 요청 건수를 표시하며, 재생 문제가 생기면 Shield 토글로 즉시 끌 수 있습니다.
+  - **FreeTube로 열기**: 일반 YouTube 영상 페이지(`/watch?v=...`)에서 추적 파라미터를 제거한 주소로 설치된 FreeTube에 전달합니다. 실행 시 원본 탭을 유지하며 일시정지 후 ‘이 탭에서 계속 보기’를 제공하고, 미설치 시 공식 다운로드 안내와 ‘영상 링크 복사’를 제공합니다. 공유 PC 모드에서는 외부 앱 연결이 비활성화됩니다.
+  - **YouTube 광고 자동 건너뛰기**: Shield 패널과 AI 패널이 동일한 상태를 공유하며, 켜면 현재 탭의 YouTube 플레이어에서 활성화된 건너뛰기 버튼을 한 번 누릅니다. 앱 재시작 및 공유 PC 로그아웃 시 초기화됩니다. [YouTube 약관](https://www.youtube.com/static?template=terms&gl=KR)은 자동화된 접근을 제한하므로 사용에 유의하세요.
 - **네이티브 다중 웹뷰 브라우저 엔진 (Rust / Tauri v2 / Wry)**
   - 다중 탭 생성·전환·닫기 (`Ctrl+T`, `Ctrl+W`, `Ctrl+L`, `Ctrl+R`, `Ctrl+P`)
   - 주소창 URL 정규화 및 검색(Google / Naver / DuckDuckGo), 뒤로/앞으로/새로고침/홈/인쇄
@@ -37,7 +41,10 @@ npm run tauri:dev
 # 3. 프로덕션 Windows 설치 파일 빌드
 npm run tauri:build
 
-# 4. Rust 보안/URL 분류 단위 테스트
+# 4. 프론트엔드 · Shield · YouTube 자동 건너뛰기 테스트
+npm test
+
+# 5. Rust 보안/URL 분류/광고 필터 단위 테스트
 cargo test --manifest-path src-tauri/Cargo.toml
 ```
 
