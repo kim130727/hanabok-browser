@@ -1,6 +1,8 @@
 # Hanabok Browser (MVP)
 
-`Hanabok_Browser_OS_Development_Plan_v1.0.md`를 기반으로 개발된 **Rust + Tauri v2 + Wry(WebView2) + React/TypeScript** 하나복 전용 업무 브라우저 MVP입니다.
+[기술 문서](docs/README.md) · [향후 개발](todo/README.md)
+
+[브라우저·OS 통합 기획안](todo/Hanabok_Browser_OS_Development_Plan_v1.0.md)를 기반으로 개발된 **Rust + Tauri v2 + Wry(WebView2) + React/TypeScript** 하나복 전용 업무 브라우저 MVP입니다.
 
 ## 주요 구현 기능
 
