@@ -212,6 +212,8 @@ pub fn run() {
             tab_close_cmd,
             tab_action_cmd,
             browser::youtube_skip_cmd,
+            browser::open_in_freetube_cmd,
+            browser::resume_youtube_video_cmd,
             load_store_cmd,
             save_settings_cmd,
             add_bookmark_cmd,

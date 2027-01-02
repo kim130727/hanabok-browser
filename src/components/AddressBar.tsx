@@ -12,6 +12,7 @@ import {
   Printer,
   RotateCw,
   Settings,
+  Shield,
   ShieldAlert,
   ShieldCheck,
   Sparkles,
@@ -22,15 +23,19 @@ import { BrowserTab } from "../core/contracts";
 interface AddressBarProps {
   activeTab: BrowserTab;
   inputRef: React.RefObject<HTMLInputElement>;
+  shieldButtonRef: React.RefObject<HTMLButtonElement>;
   isBookmarked: boolean;
   theme: "dark" | "light";
   rightPanelOpen: boolean;
+  shieldOpen: boolean;
+  shieldActive: boolean;
   onNavigate: (rawInput: string) => void;
   onBack: () => void;
   onForward: () => void;
   onReload: () => void;
   onHome: () => void;
   onToggleBookmark: () => void;
+  onToggleShield: () => void;
   onOpenInternal: (route: string) => void;
   onPrint: () => void;
   onToggleTheme: () => void;
@@ -41,15 +46,19 @@ interface AddressBarProps {
 export const AddressBar: React.FC<AddressBarProps> = ({
   activeTab,
   inputRef,
+  shieldButtonRef,
   isBookmarked,
   theme,
   rightPanelOpen,
+  shieldOpen,
+  shieldActive,
   onNavigate,
   onBack,
   onForward,
   onReload,
   onHome,
   onToggleBookmark,
+  onToggleShield,
   onOpenInternal,
   onPrint,
   onToggleTheme,
@@ -179,6 +188,21 @@ export const AddressBar: React.FC<AddressBarProps> = ({
           />
         </button>
       </form>
+
+      <button
+        ref={shieldButtonRef}
+        type="button"
+        className={`icon-btn shield-trigger-btn ${shieldOpen ? "active" : ""} ${
+          shieldActive ? "shield-on" : ""
+        }`}
+        onClick={onToggleShield}
+        title="Hanabok Shield"
+        aria-label="Hanabok Shield 열기"
+        aria-expanded={shieldOpen}
+        aria-controls="hanabok-shield-panel"
+      >
+        <Shield size={15} />
+      </button>
 
       <div className="nav-controls">
         <button

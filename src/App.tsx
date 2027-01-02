@@ -4,6 +4,7 @@ import { AddressBar } from "./components/AddressBar";
 import { osAppUrl } from "./core/hanabokOs";
 import { InternalPages } from "./components/InternalPages";
 import { RightPanel } from "./components/RightPanel";
+import { ShieldLaunchFeedback, ShieldPanel } from "./components/ShieldPanel";
 import { Sidebar } from "./components/Sidebar";
 import { TabBar } from "./components/TabBar";
 import {
@@ -29,8 +30,10 @@ import {
   loadStore,
   logError,
   normalizeUrl,
+  openInFreetube,
   recordHistory,
   removeBookmark,
+  resumeYoutubeVideo,
   saveSettings,
   subscribeBrowserEvents,
   tabAction,
@@ -95,6 +98,10 @@ export default function App() {
   ]);
   const [activeTabId, setActiveTabId] = useState<string>(() => tabs[0].id);
   const [rightPanelOpen, setRightPanelOpen] = useState<boolean>(false);
+  const [shieldOpen, setShieldOpen] = useState<boolean>(false);
+  const [freetubeLaunching, setFreetubeLaunching] = useState<boolean>(false);
+  const [shieldFeedback, setShieldFeedback] =
+    useState<ShieldLaunchFeedback | null>(null);
   const [isTabFullscreen, setIsTabFullscreen] = useState<boolean>(false);
   const [autoSkip, setAutoSkip] = useState(false);
   const [skipState, setSkipState] = useState("inactive");
@@ -102,6 +109,8 @@ export default function App() {
 
   const viewportRef = useRef<HTMLDivElement>(null);
   const addressInputRef = useRef<HTMLInputElement>(null);
+  const shieldButtonRef = useRef<HTMLButtonElement>(null);
+  const freetubeRequestLockRef = useRef<boolean>(false);
 
   const activeTab = useMemo(
     () => tabs.find((t) => t.id === activeTabId) ?? tabs[0],
@@ -278,6 +287,7 @@ export default function App() {
     activeTab?.trustZone,
     store.settings.sidebarCollapsed,
     rightPanelOpen,
+    shieldOpen,
     isTabFullscreen,
     getViewportBounds,
   ]);
@@ -475,8 +485,125 @@ export default function App() {
     }
   };
 
+  const handleCloseShield = useCallback(() => {
+    setShieldOpen(false);
+    window.setTimeout(() => shieldButtonRef.current?.focus(), 0);
+  }, []);
+
+  const handleToggleShield = useCallback(() => {
+    setShieldOpen((prev) => {
+      const next = !prev;
+      if (next) {
+        setRightPanelOpen(false);
+      } else {
+        window.setTimeout(() => shieldButtonRef.current?.focus(), 0);
+      }
+      return next;
+    });
+  }, []);
+
+  const handleToggleRightPanel = useCallback(() => {
+    setRightPanelOpen((prev) => {
+      const next = !prev;
+      if (next) {
+        setShieldOpen(false);
+      }
+      return next;
+    });
+  }, []);
+
+  const handleOpenInFreetube = useCallback(async () => {
+    if (!activeTab || freetubeRequestLockRef.current) return;
+    freetubeRequestLockRef.current = true;
+    setFreetubeLaunching(true);
+    const requestTabId = activeTab.id;
+    const requestVideoUrl = activeTab.url;
+    try {
+      const result = await openInFreetube(requestTabId);
+      setShieldFeedback({
+        tabId: requestTabId,
+        videoUrl: requestVideoUrl,
+        result,
+      });
+      // Diagnostic log records ONLY feature name and result code (no video ID or URL).
+      const entry = await logError("INFO", "shield", `open_in_freetube:${result.status}`);
+      setStore((prev) => ({
+        ...prev,
+        errorLogs: [entry, ...prev.errorLogs].slice(0, 100),
+      }));
+      if (result.status === "requested") {
+        setStatusMessage("FreeTube에 열기 요청을 보냈습니다.");
+      } else if (result.status === "not_installed") {
+        setStatusMessage("FreeTube가 설치되어 있지 않습니다.");
+      } else if (result.status === "shared_pc_disabled") {
+        setStatusMessage("공유 PC 모드에서는 외부 앱 연결이 비활성화됩니다.");
+      }
+    } catch {
+      setShieldFeedback({
+        tabId: requestTabId,
+        videoUrl: requestVideoUrl,
+        result: { status: "failed", pausedOriginal: false, cleanUrl: null },
+      });
+      const entry = await logError("ERROR", "shield", "open_in_freetube:error");
+      setStore((prev) => ({
+        ...prev,
+        errorLogs: [entry, ...prev.errorLogs].slice(0, 100),
+      }));
+      setStatusMessage("FreeTube 실행 요청 중 오류가 발생했습니다.");
+    } finally {
+      freetubeRequestLockRef.current = false;
+      setFreetubeLaunching(false);
+    }
+  }, [activeTab]);
+
+  const handleResumeOriginalVideo = useCallback(async () => {
+    if (!activeTab) return;
+    try {
+      await resumeYoutubeVideo(activeTab.id);
+    } catch {
+      // ignore resume errors; user can still click play in the tab
+    }
+    setShieldFeedback(null);
+    setStatusMessage("현재 탭에서 계속 시청합니다.");
+  }, [activeTab]);
+
+  const handleOpenExternalInNewTab = useCallback(
+    async (rawUrl: string) => {
+      const normalized = await normalizeUrl(rawUrl, store.settings.searchEngine);
+      if (normalized.trustZone === "blocked") return;
+      const newTab: BrowserTab = {
+        id: `t-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
+        title: normalized.host || normalized.url,
+        url: normalized.url,
+        trustZone: normalized.trustZone,
+        churchId: activeChurchId,
+        isLoading: true,
+      };
+      setTabs((prev) => [...prev, newTab]);
+      setActiveTabId(newTab.id);
+      await tabNavigate(newTab.id, normalized.url, getViewportBounds());
+      setStatusMessage(`새 탭 열기: ${normalized.host || normalized.url}`);
+    },
+    [store.settings.searchEngine, activeChurchId, getViewportBounds]
+  );
+
+  const handleCopyCleanLink = useCallback(async (cleanUrl: string): Promise<boolean> => {
+    try {
+      await navigator.clipboard.writeText(cleanUrl);
+      setStatusMessage("영상 링크를 클립보드에 복사했습니다.");
+      return true;
+    } catch {
+      setStatusMessage("클립보드 복사에 실패했습니다.");
+      return false;
+    }
+  }, []);
+
   const handleLogout = async () => {
     await clearSensitiveSession();
+    setAutoSkip(false);
+    setSkipState("inactive");
+    setShieldFeedback(null);
+    setShieldOpen(false);
     const freshTab = createInitialTab(activeChurchId);
     setTabs([freshTab]);
     setActiveTabId(freshTab.id);
@@ -485,7 +612,7 @@ export default function App() {
     }
     setStatusMessage(
       store.settings.sharedPcMode
-        ? "공유 PC 로그아웃 완료: 활성 탭 세션 및 방문 기록이 정리되었습니다."
+        ? "공유 PC 로그아웃 완료: 활성 탭 세션, Shield 임시 설정 및 방문 기록이 정리되었습니다."
         : "세션 로그아웃 완료: 외부 웹뷰 세션이 정리되었습니다."
     );
   };
@@ -510,9 +637,12 @@ export default function App() {
         <AddressBar
           activeTab={activeTab}
           inputRef={addressInputRef}
+          shieldButtonRef={shieldButtonRef}
           isBookmarked={isCurrentBookmarked}
           theme={store.settings.theme}
           rightPanelOpen={rightPanelOpen}
+          shieldOpen={shieldOpen}
+          shieldActive={autoSkip}
           onNavigate={navigateActiveTab}
           onBack={() => tabAction(activeTab.id, "back").catch(() => {})}
           onForward={() => tabAction(activeTab.id, "forward").catch(() => {})}
@@ -523,6 +653,7 @@ export default function App() {
           }}
           onHome={() => navigateActiveTab("hanabok://home")}
           onToggleBookmark={handleToggleBookmark}
+          onToggleShield={handleToggleShield}
           onOpenInternal={(route) => navigateActiveTab(route)}
           onPrint={() => {
             if (isExternalViewportActive) {
@@ -537,7 +668,7 @@ export default function App() {
               theme: store.settings.theme === "dark" ? "light" : "dark",
             })
           }
-          onToggleRightPanel={() => setRightPanelOpen((o) => !o)}
+          onToggleRightPanel={handleToggleRightPanel}
           onLogout={handleLogout}
         />
       )}
@@ -557,7 +688,10 @@ export default function App() {
               })
             }
             onOpenRoute={(route) => navigateActiveTab(route)}
-            onOpenAiPanel={() => setRightPanelOpen(true)}
+            onOpenAiPanel={() => {
+              setShieldOpen(false);
+              setRightPanelOpen(true);
+            }}
           />
         )}
 
@@ -630,6 +764,24 @@ export default function App() {
             />
           )}
         </main>
+
+        {!isTabFullscreen && shieldOpen && (
+          <ShieldPanel
+            activeTab={activeTab}
+            autoSkip={autoSkip}
+            skipState={skipState}
+            sharedPcMode={store.settings.sharedPcMode}
+            launching={freetubeLaunching}
+            feedback={shieldFeedback}
+            onAutoSkipChange={setAutoSkip}
+            onOpenInFreetube={handleOpenInFreetube}
+            onResumeOriginal={handleResumeOriginalVideo}
+            onDismissFeedback={() => setShieldFeedback(null)}
+            onOpenDownloadPage={handleOpenExternalInNewTab}
+            onCopyCleanLink={handleCopyCleanLink}
+            onClose={handleCloseShield}
+          />
+        )}
 
         {!isTabFullscreen && rightPanelOpen && (
           <RightPanel

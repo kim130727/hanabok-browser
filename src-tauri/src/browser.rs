@@ -3,6 +3,9 @@ use crate::storage::{DownloadItem, StorageState};
 use chrono::Utc;
 use serde::{Deserialize, Serialize};
 use std::collections::HashSet;
+use std::path::PathBuf;
+use std::process::Command;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Mutex;
 use tauri::{
     webview::DownloadEvent, AppHandle, Emitter, LogicalPosition, LogicalSize, Manager,
@@ -46,6 +49,7 @@ pub struct BrowserEngineState {
     pub visible_tab_id: Mutex<Option<String>>,
     pub fullscreen_tab_id: Mutex<Option<String>>,
     pub window_was_fullscreen: Mutex<bool>,
+    pub freetube_launch_in_progress: AtomicBool,
 }
 
 impl Default for BrowserEngineState {
@@ -55,6 +59,7 @@ impl Default for BrowserEngineState {
             visible_tab_id: Mutex::new(None),
             fullscreen_tab_id: Mutex::new(None),
             window_was_fullscreen: Mutex::new(false),
+            freetube_launch_in_progress: AtomicBool::new(false),
         }
     }
 }
@@ -552,4 +557,311 @@ pub fn eval_tab_action(app: &AppHandle, tab_id: &str, action: &str) -> Result<()
         _ => return Err(format!("지원하지 않는 동작: {action}")),
     };
     wv.eval(script).map_err(|e| e.to_string())
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct OpenInFreetubeResult {
+    pub status: String,
+    pub paused_original: bool,
+    pub clean_url: Option<String>,
+}
+
+struct LaunchGuard<'a>(&'a AtomicBool);
+
+impl Drop for LaunchGuard<'_> {
+    fn drop(&mut self) {
+        self.0.store(false, Ordering::SeqCst);
+    }
+}
+
+pub fn extract_youtube_watch_video_id(raw_url: &str) -> Option<String> {
+    let url = Url::parse(raw_url.trim()).ok()?;
+    if url.scheme() != "https" {
+        return None;
+    }
+    if !url.username().is_empty() || url.password().is_some() {
+        return None;
+    }
+    if url.port().is_some() {
+        return None;
+    }
+    let host = url.host_str()?.to_ascii_lowercase();
+    if !matches!(host.as_str(), "youtube.com" | "www.youtube.com") {
+        return None;
+    }
+    if url.path() != "/watch" {
+        return None;
+    }
+
+    let mut v_values = url
+        .query_pairs()
+        .filter(|(k, _)| k == "v")
+        .map(|(_, v)| v.into_owned());
+    let video_id = v_values.next()?;
+    if v_values.next().is_some() {
+        return None;
+    }
+    if video_id.len() != 11
+        || !video_id
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || b == b'-' || b == b'_')
+    {
+        return None;
+    }
+
+    Some(video_id)
+}
+
+pub fn build_clean_youtube_watch_url(video_id: &str) -> String {
+    format!("https://www.youtube.com/watch?v={video_id}")
+}
+
+#[cfg(target_os = "windows")]
+fn find_freetube_executable() -> Option<PathBuf> {
+    let mut candidates = Vec::new();
+    if let Ok(local_app_data) = std::env::var("LOCALAPPDATA") {
+        candidates.push(
+            PathBuf::from(local_app_data)
+                .join("Programs")
+                .join("FreeTube")
+                .join("FreeTube.exe"),
+        );
+    }
+    if let Ok(program_files) = std::env::var("ProgramFiles") {
+        candidates.push(
+            PathBuf::from(program_files)
+                .join("FreeTube")
+                .join("FreeTube.exe"),
+        );
+    }
+    if let Ok(program_files_x86) = std::env::var("ProgramFiles(x86)") {
+        candidates.push(
+            PathBuf::from(program_files_x86)
+                .join("FreeTube")
+                .join("FreeTube.exe"),
+        );
+    }
+    candidates.into_iter().find(|p| p.is_file())
+}
+
+#[cfg(not(target_os = "windows"))]
+fn find_freetube_executable() -> Option<PathBuf> {
+    None
+}
+
+async fn pause_youtube_video_if_playing(wv: &tauri::Webview) -> bool {
+    let (tx, mut rx) = tauri::async_runtime::channel(1);
+    let script = r##"(() => {
+        if (window !== window.top) return false;
+        const v = document.querySelector("#movie_player video, .html5-video-player video, video");
+        if (!v || v.paused || v.ended) return false;
+        v.pause();
+        return true;
+    })()"##;
+    if wv
+        .eval_with_callback(script, move |json| {
+            let paused = serde_json::from_str::<bool>(&json).unwrap_or(false);
+            let _ = tx.try_send(paused);
+        })
+        .is_err()
+    {
+        return false;
+    }
+    rx.recv().await.unwrap_or(false)
+}
+
+#[tauri::command]
+pub async fn open_in_freetube_cmd(
+    app: AppHandle,
+    tab_id: String,
+) -> Result<OpenInFreetubeResult, String> {
+    {
+        let storage = app.state::<StorageState>();
+        let store = storage.store.lock().map_err(|e| e.to_string())?;
+        if store.settings.shared_pc_mode {
+            return Ok(OpenInFreetubeResult {
+                status: "shared_pc_disabled".into(),
+                paused_original: false,
+                clean_url: None,
+            });
+        }
+    }
+
+    let state = app.state::<BrowserEngineState>();
+    if state
+        .freetube_launch_in_progress
+        .compare_exchange(false, true, Ordering::SeqCst, Ordering::SeqCst)
+        .is_err()
+    {
+        return Ok(OpenInFreetubeResult {
+            status: "busy".into(),
+            paused_original: false,
+            clean_url: None,
+        });
+    }
+    let _guard = LaunchGuard(&state.freetube_launch_in_progress);
+
+    {
+        let visible = state.visible_tab_id.lock().map_err(|e| e.to_string())?;
+        if visible.as_deref() != Some(tab_id.as_str()) {
+            return Ok(OpenInFreetubeResult {
+                status: "inactive".into(),
+                paused_original: false,
+                clean_url: None,
+            });
+        }
+    }
+
+    let Some(wv) = app.get_webview(&webview_label(&tab_id)) else {
+        return Ok(OpenInFreetubeResult {
+            status: "inactive".into(),
+            paused_original: false,
+            clean_url: None,
+        });
+    };
+
+    let current_url = wv.url().map_err(|e| e.to_string())?;
+    let Some(video_id) = extract_youtube_watch_video_id(current_url.as_str()) else {
+        return Ok(OpenInFreetubeResult {
+            status: "invalid_url".into(),
+            paused_original: false,
+            clean_url: None,
+        });
+    };
+
+    let clean_url = build_clean_youtube_watch_url(&video_id);
+
+    let Some(exe_path) = find_freetube_executable() else {
+        return Ok(OpenInFreetubeResult {
+            status: "not_installed".into(),
+            paused_original: false,
+            clean_url: Some(clean_url),
+        });
+    };
+
+    if Command::new(&exe_path).arg(&clean_url).spawn().is_err() {
+        return Ok(OpenInFreetubeResult {
+            status: "failed".into(),
+            paused_original: false,
+            clean_url: Some(clean_url),
+        });
+    }
+
+    let still_same_tab = state
+        .visible_tab_id
+        .lock()
+        .map(|v| v.as_deref() == Some(tab_id.as_str()))
+        .unwrap_or(false);
+    let still_same_video = wv
+        .url()
+        .ok()
+        .and_then(|u| extract_youtube_watch_video_id(u.as_str()))
+        .as_deref()
+        == Some(video_id.as_str());
+
+    let paused_original = if still_same_tab && still_same_video {
+        pause_youtube_video_if_playing(&wv).await
+    } else {
+        false
+    };
+
+    Ok(OpenInFreetubeResult {
+        status: "requested".into(),
+        paused_original,
+        clean_url: Some(clean_url),
+    })
+}
+
+#[tauri::command]
+pub async fn resume_youtube_video_cmd(app: AppHandle, tab_id: String) -> Result<bool, String> {
+    {
+        let state = app.state::<BrowserEngineState>();
+        let visible = state.visible_tab_id.lock().map_err(|e| e.to_string())?;
+        if visible.as_deref() != Some(tab_id.as_str()) {
+            return Ok(false);
+        }
+    }
+    let Some(wv) = app.get_webview(&webview_label(&tab_id)) else {
+        return Ok(false);
+    };
+    let current_url = wv.url().map_err(|e| e.to_string())?;
+    if extract_youtube_watch_video_id(current_url.as_str()).is_none() {
+        return Ok(false);
+    }
+    let (tx, mut rx) = tauri::async_runtime::channel(1);
+    let script = r##"(() => {
+        if (window !== window.top) return false;
+        const v = document.querySelector("#movie_player video, .html5-video-player video, video");
+        if (!v) return false;
+        const p = v.play();
+        if (p && typeof p.catch === "function") p.catch(() => {});
+        return true;
+    })()"##;
+    wv.eval_with_callback(script, move |json| {
+        let resumed = serde_json::from_str::<bool>(&json).unwrap_or(false);
+        let _ = tx.try_send(resumed);
+    })
+    .map_err(|e| e.to_string())?;
+
+    Ok(rx.recv().await.unwrap_or(false))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn extracts_valid_youtube_watch_video_id_and_strips_extra_params() {
+        assert_eq!(
+            extract_youtube_watch_video_id(
+                "https://www.youtube.com/watch?v=dQw4w9WgXcQ&list=PL123&t=42&si=track"
+            ),
+            Some("dQw4w9WgXcQ".to_string())
+        );
+        assert_eq!(
+            extract_youtube_watch_video_id("https://youtube.com/watch?v=abcDEF_12-9"),
+            Some("abcDEF_12-9".to_string())
+        );
+        assert_eq!(
+            build_clean_youtube_watch_url("dQw4w9WgXcQ"),
+            "https://www.youtube.com/watch?v=dQw4w9WgXcQ"
+        );
+    }
+
+    #[test]
+    fn rejects_invalid_or_spoofed_youtube_urls() {
+        assert_eq!(
+            extract_youtube_watch_video_id("http://www.youtube.com/watch?v=dQw4w9WgXcQ"),
+            None
+        );
+        assert_eq!(
+            extract_youtube_watch_video_id("https://www.youtube.com.example.org/watch?v=dQw4w9WgXcQ"),
+            None
+        );
+        assert_eq!(
+            extract_youtube_watch_video_id("https://user:pass@www.youtube.com/watch?v=dQw4w9WgXcQ"),
+            None
+        );
+        assert_eq!(
+            extract_youtube_watch_video_id("https://www.youtube.com:8443/watch?v=dQw4w9WgXcQ"),
+            None
+        );
+        assert_eq!(
+            extract_youtube_watch_video_id("https://www.youtube.com/watch?v=dQw4w9WgXcQ&v=other123456"),
+            None
+        );
+        assert_eq!(
+            extract_youtube_watch_video_id("https://www.youtube.com/watch?v=short"),
+            None
+        );
+        assert_eq!(
+            extract_youtube_watch_video_id("https://www.youtube.com/shorts/dQw4w9WgXcQ"),
+            None
+        );
+        assert_eq!(
+            extract_youtube_watch_video_id("https://www.youtube.com/"),
+            None
+        );
+    }
 }

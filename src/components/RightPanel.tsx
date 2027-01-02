@@ -2,19 +2,7 @@ import React, { useState } from "react";
 import { Bell, Bot, Send, ShieldCheck } from "lucide-react";
 import { isTauriRuntime } from "../core/tauriBridge";
 import { Church, NotificationItem, TrustZone } from "../core/contracts";
-
-const skipMessages: Record<string, string> = {
-  inactive: "활성 탭 연결 대기 중",
-  outside: "www.youtube.com에서 영상을 열어 주세요.",
-  player: "YouTube 플레이어 대기 중",
-  ready: "광고 대기 중",
-  waiting: "건너뛰기 버튼 대기 중",
-  clicked: "자동 클릭 요청 전송 · 광고 종료 확인 중",
-  retry: "버튼이 남아 있어 한 번 더 시도했습니다.",
-  ended: "플레이어에서 광고가 종료되었습니다.",
-  manual: "자동 클릭 후에도 광고가 계속됩니다. 건너뛰기를 직접 눌러 주세요.",
-  error: "플레이어 확인 실패 · 다시 확인 중",
-};
+import { SKIP_STATUS_MESSAGES } from "../core/youtubeUrl";
 
 interface RightPanelProps {
   skipState: string;
@@ -124,7 +112,7 @@ export const RightPanel: React.FC<RightPanelProps> = ({
                 onChange={(event) => onAutoSkipChange(event.target.checked)}
               /> <strong>YouTube 광고 자동 건너뛰기</strong>
             </label>
-            {autoSkip && <div role="status"><strong>{skipMessages[skipState] ?? skipMessages.error}</strong></div>}
+            {autoSkip && <div role="status"><strong>{SKIP_STATUS_MESSAGES[skipState] ?? SKIP_STATUS_MESSAGES.error}</strong></div>}
             <div>
               {isTauriRuntime()
                 ? "이번 실행 동안 현재 탭에서 건너뛰기 버튼이 활성화되면 자동으로 누릅니다. YouTube 약관상 자동화가 제한될 수 있습니다."

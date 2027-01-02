@@ -5,7 +5,9 @@
   "description": "Hanabok Browser — Rust/Tauri/Wry 기반 하나복 전용 업무 브라우저 MVP",
   "type": "module",
   "scripts": {
+    "test": "node --test tests/youtube-skip.test.js tests/shield.test.js",
     "test:youtube": "node --test tests/youtube-skip.test.js",
+    "test:shield": "node --test tests/shield.test.js",
     "dev": "vite",
     "build": "tsc && vite build",
     "preview": "vite preview",

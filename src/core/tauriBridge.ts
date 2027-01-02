@@ -194,6 +194,39 @@ export function checkYoutubeSkip(tabId: string): Promise<string> {
   return invoke<string>("youtube_skip_cmd", { tabId });
 }
 
+export type OpenInFreetubeStatus =
+  | "requested"
+  | "not_installed"
+  | "invalid_url"
+  | "inactive"
+  | "busy"
+  | "shared_pc_disabled"
+  | "failed";
+
+export interface OpenInFreetubeResult {
+  status: OpenInFreetubeStatus;
+  pausedOriginal: boolean;
+  cleanUrl: string | null;
+}
+
+export async function openInFreetube(
+  tabId: string
+): Promise<OpenInFreetubeResult> {
+  if (!isTauriRuntime()) {
+    return {
+      status: "not_installed",
+      pausedOriginal: false,
+      cleanUrl: null,
+    };
+  }
+  return invoke<OpenInFreetubeResult>("open_in_freetube_cmd", { tabId });
+}
+
+export async function resumeYoutubeVideo(tabId: string): Promise<boolean> {
+  if (!isTauriRuntime()) return false;
+  return invoke<boolean>("resume_youtube_video_cmd", { tabId });
+}
+
 export async function tabAction(
   tabId: string,
   action: "back" | "forward" | "reload" | "print"
